@@ -85,6 +85,7 @@ public final class OpenAiCompatibleLlmClient implements LlmClient {
         ObjectNode body = mapper.createObjectNode();
         body.put("model", config.model());
         body.put("temperature", config.temperature());
+        body.putObject("response_format").put("type", "json_object");
         ArrayNode messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content", systemPrompt);
         messages.addObject().put("role", "user").put("content", userPrompt);
