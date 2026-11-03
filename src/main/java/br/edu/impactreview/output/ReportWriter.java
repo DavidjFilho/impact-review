@@ -2,7 +2,6 @@ package br.edu.impactreview.output;
 
 import br.edu.impactreview.FatalReviewException;
 import br.edu.impactreview.llm.LlmCallMetadata;
-import br.edu.impactreview.model.CallEdge;
 import br.edu.impactreview.model.ChangedMethod;
 import br.edu.impactreview.model.ImpactedMethod;
 import br.edu.impactreview.model.MethodId;
@@ -47,7 +46,7 @@ public final class ReportWriter {
         out.append("- Java files changed: ").append(run.javaFileCount()).append('\n');
         out.append("- Non-Java files skipped: ").append(run.skippedNonJava()).append('\n');
         out.append("- Methods analyzed: ").append(run.methodsAnalyzed()).append('\n');
-        out.append("- Call edges: ").append(run.callGraph().edgeCount()).append("\n\n");
+        out.append("- Call edges: ").append(run.callGraph().edgeCount()).append(" (full graph in `call-graph.json`)\n\n");
 
         out.append("## Changed methods\n\n");
         if (run.changedMethods().isEmpty()) {
@@ -69,13 +68,6 @@ public final class ReportWriter {
                 out.append(" -> ").append(shortName(method.impactedBy()));
             }
             out.append(" (depth ").append(method.depth()).append(", `").append(method.filePath()).append("`)\n");
-        }
-        out.append('\n');
-
-        out.append("## Call graph edges\n\n");
-        for (CallEdge edge : run.callGraph().edges()) {
-            out.append("- `").append(edge.caller().stableId()).append("` CALLS `")
-                    .append(edge.callee().stableId()).append("` (").append(edge.resolution()).append(")\n");
         }
         out.append('\n');
 
@@ -117,6 +109,9 @@ public final class ReportWriter {
                     out.append("` ");
                 }
                 out.append(comment.message()).append('\n');
+                if (comment.reasoning() != null && !comment.reasoning().isBlank()) {
+                    out.append("    - *Reasoning:* ").append(comment.reasoning().strip()).append('\n');
+                }
             }
             out.append('\n');
         }
