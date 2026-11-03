@@ -62,14 +62,18 @@ GEMINI_MODEL=gemini-3.1-pro-preview
 
 ### 4.1 Executar Revisões de Código com Gemini 3.1 Pro (Benchmark Joda-Time)
 
-O script [`scripts/run-review.ps1`](scripts/run-review.ps1) é o ponto de entrada principal para executar as revisões comparativas C1 vs C2 contra o dataset do Joda-Time:
+Os scripts [`scripts/run-review.ps1`](scripts/run-review.ps1) (Windows) e [`scripts/run-review.sh`](scripts/run-review.sh) (Linux/macOS) são o ponto de entrada principal para executar as revisões comparativas C1 vs C2 contra o dataset do Joda-Time:
 
 ```powershell
-# Executar para um caso específico (ex: PR-01):
+# Windows (PowerShell):
 powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01
+powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 # Todos os 20 casos
+```
 
-# Executar para TODOS os 20 casos do dataset:
-powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1
+```bash
+# Linux / macOS (Bash):
+./scripts/run-review.sh -i PR-01
+./scripts/run-review.sh # Todos os 20 casos
 ```
 
 Os resultados de cada caso são salvos em `output/benchmark/PR-XX/`:
@@ -82,7 +86,12 @@ Os resultados de cada caso são salvos em `output/benchmark/PR-XX/`:
 Para verificar a existência dos arquivos, validar esquemas JSON e checar a aplicação dos patches com `git apply --check` no Joda-Time:
 
 ```powershell
+# Windows:
 powershell -ExecutionPolicy Bypass -File scripts/validate-patches.ps1
+```
+```bash
+# Linux / macOS:
+./scripts/validate-patches.sh
 ```
 
 ### 4.3 Teste Estrutural sem Chamada a LLM (Dry-Run)
@@ -90,7 +99,12 @@ powershell -ExecutionPolicy Bypass -File scripts/validate-patches.ps1
 Para validar a extração do AST, identificação dos métodos modificados e cálculo dos chamadores no Call Graph sem consumir tokens de API:
 
 ```powershell
+# Windows:
 powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01 -DryRun
+```
+```bash
+# Linux / macOS:
+./scripts/run-review.sh -i PR-01 --dry-run
 ```
 
 ### 4.4 Demonstração em Repositório Didático (Demo Repo)
@@ -98,10 +112,16 @@ powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01 -DryRu
 O projeto inclui um cenário didático de e-commerce (`samples/ecommerce-template`) para testes locais rápidos:
 
 ```powershell
-# Cria o demo-repo e injeta uma alteração de escala (reais -> centavos):
+# Windows:
 powershell -ExecutionPolicy Bypass -File scripts/create-demo-repo.ps1
+```
+```bash
+# Linux / macOS:
+./scripts/create-demo-repo.sh
+```
 
-# Executa o review diretamente via CLI:
+Execução manual via CLI Java:
+```bash
 java -jar target/impact-review.jar review \
   --repo demo-repo \
   --base HEAD~1 \
@@ -143,10 +163,10 @@ impact-review/
 │   ├── mutation_prompt.md        # Diretriz e princípios metodológicos de mutação
 │   └── mutation_batches/         # Especificações dos 5 lotes de mutação (batch_1 a batch_5)
 ├── scripts/
-│   ├── run-review.ps1            # Executor de revisões (Gemini 3.1 Pro / DryRun)
-│   ├── validate-patches.ps1      # Validador de patches e oráculos com git apply
-│   ├── generate-patches.ps1      # Gerador automatizado de patches via Ollama Cloud
-│   └── create-demo-repo.ps1      # Utilitário para criação do repositório demo
+│   ├── run-review.ps1 / .sh      # Executor de revisões (Gemini 3.1 Pro / DryRun)
+│   ├── validate-patches.ps1 / .sh# Validador de patches e oráculos com git apply
+│   ├── generate-patches.ps1 / .sh# Gerador automatizado de patches via Ollama Cloud
+│   └── create-demo-repo.ps1 / .sh# Utilitário para criação do repositório demo
 ├── output/
 │   └── benchmark/                # Saídas organizadas por caso (PR-01 a PR-20)
 └── docs/
