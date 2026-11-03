@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-04",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.DateTimeZone.forOffsetHours(int)",
+                   "impactedMethod":  "org.joda.time.DateTimeZone.forOffsetHoursMinutes(int, int)",
+                   "bugDescription":  "The mutation introduces a SCALE_MISMATCH by swapping the arguments passed to forOffsetHoursMinutes. Instead of passing the input as hours and 0 as minutes, it passes 0 as hours and the input as minutes. This effectively converts an hour-based offset into a minute-based offset (e.g., forOffsetHours(1) becomes an offset of 1 minute instead of 1 hour).",
+                   "expectedBehavior":  "Calling forOffsetHours(n) should return a DateTimeZone with an offset of n * 3600000 milliseconds from UTC.",
+                   "factCheckCriteria":  [
+                                             "Verify if forOffsetHours(1) returns a zone with offset +01:00 (3600000ms).",
+                                             "Verify if the mutated code returns a zone with offset +00:01 (60000ms) for the same input.",
+                                             "Check if the call to forOffsetHoursMinutes is now receiving the hoursOffset value in the second parameter (minutesOffset)."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "forOffsetHours(int)",
+                      "file":  "src/main/java/org/joda/time/DateTimeZone.java",
+                      "changeType":  "SCALE_MISMATCH"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/DateTimeZone.java",
+                   "callerMethod":  "forOffsetHoursMinutes(int, int)"
+               },
+    "category":  "SCALE_MISMATCH",
+    "title":  "DateTimeZone.forOffsetHours multiplica por 60 em vez de 3600000 ms"
+}

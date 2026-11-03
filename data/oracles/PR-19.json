@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-19",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.field.UnsupportedDurationField#isSupported()",
+                   "impactedMethod":  "org.joda.time.field.DecoratedDurationField#isSupported()",
+                   "bugDescription":  "The mutation changes the return value of isSupported() from \u0027false\u0027 to \u0027true\u0027 in the UnsupportedDurationField class. This violates the semantic contract of the class, which is explicitly designed to represent a duration field that is NOT supported. Other classes, such as DecoratedDurationField, rely on this flag to determine if they can safely perform operations. By returning true, the system is misled into believing the field is operational, leading to unexpected UnsupportedOperationExceptions when methods like getValue() or getMillis() are subsequently called.",
+                   "expectedBehavior":  "isSupported() must always return false for an UnsupportedDurationField to prevent callers from attempting to use its unsupported operations.",
+                   "factCheckCriteria":  [
+                                             "Verify if the diff modifies the return value of isSupported() in UnsupportedDurationField.java from false to true.",
+                                             "Confirm that the method signature remains public boolean isSupported().",
+                                             "Check if the change causes a semantic contradiction where isSupported() returns true but all functional methods (getValue, getMillis) still throw UnsupportedOperationException."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "isSupported()",
+                      "file":  "src/main/java/org/joda/time/field/UnsupportedDurationField.java",
+                      "changeType":  "FLAG_SEMANTICS"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/field/DecoratedDurationField.java",
+                   "callerMethod":  "isSupported()"
+               },
+    "category":  "FLAG_SEMANTICS",
+    "title":  "DurationField.isSupported inverte flag para campos não-suportados"
+}

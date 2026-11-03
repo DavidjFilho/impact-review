@@ -1,0 +1,14 @@
+diff --git a/src/main/java/org/joda/time/DateTimeUtils.java b/src/main/java/org/joda/time/DateTimeUtils.java
+--- a/src/main/java/org/joda/time/DateTimeUtils.java
++++ b/src/main/java/org/joda/time/DateTimeUtils.java
+@@ -226,11 +226,8 @@
+     public static final Chronology getIntervalChronology(ReadableInterval interval) {
+         if (interval == null) {
+             return ISOChronology.getInstance();
+         }
+         Chronology chrono = interval.getChronology();
+-        if (chrono == null) {
+-            return ISOChronology.getInstance();
+-        }
+         return chrono;
+     }

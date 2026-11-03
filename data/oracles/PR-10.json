@@ -1,0 +1,27 @@
+{
+    "id":  "PR-10",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.base.BaseInterval#isAfter(long)",
+                   "impactedMethod":  "org.joda.time.Interval#isAfter(ReadableInstant)",
+                   "bugDescription":  "A mutação altera a semântica de comparação estrita (\u003e) para inclusiva (\u003e=) no método isAfter. Isso faz com que um intervalo seja considerado \u0027posterior\u0027 a um instante mesmo quando o instante é exatamente igual ao início do intervalo, violando a definição lógica de \u0027after\u0027.",
+                   "expectedBehavior":  "O método isAfter(long) deve retornar true apenas se o início do intervalo for estritamente maior que o valor de millisInstant fornecido. Se forem iguais, deve retornar false.",
+                   "factCheckCriteria":  [
+                                             "Crie um Intervalo com startMillis = X e endMillis = Y.",
+                                             "Chame isAfter(X).",
+                                             "O resultado esperado é \u0027false\u0027, mas o resultado com a mutação será \u0027true\u0027.",
+                                             "Verifique se a alteração ocorreu especificamente na linha de comparação do método isAfter em BaseInterval.java."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "isAfter(long)",
+                      "file":  "src/main/java/org/joda/time/base/BaseInterval.java",
+                      "changeType":  "BOUNDARY_INCLUSIVITY"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/Interval.java",
+                   "callerMethod":  "isAfter(ReadableInstant)"
+               },
+    "category":  "BOUNDARY_INCLUSIVITY",
+    "title":  "BaseInterval.isAfter torna a fronteira inicial inclusiva"
+}

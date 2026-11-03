@@ -1,151 +1,126 @@
 # ImpactReview
 
-Protótipo acadêmico de revisão de pull requests Java. Ele compara duas condições que usam o mesmo modelo, o mesmo system prompt e os mesmos parâmetros. A única diferença é o contexto estrutural.
+Protótipo acadêmico em Java 17 que avalia o impacto de **Change Impact Analysis (CIA)** em revisões automatizadas de código com Large Language Models (LLMs), comparando a condição **Diff-Only (C1)** com a condição **Diff + CIA (C2)**.
 
-O acompanhamento da implementação está em [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md).
+> 📖 **Para a fundamentação teórica completa, metodologia experimental, estudo de caso real e catálogo dos 20 Pull Requests sintéticos no Joda-Time, consulte o [PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).**
 
-## 1. Problema
+---
 
-O diff de um pull request mostra o que mudou, mas esconde quem depende do código alterado. Um revisor, humano ou modelo, pode deixar passar uma quebra de contrato quando o chamador não aparece no diff.
+## 1. Pré-requisitos
 
-## 2. Hipótese
+- **Java JDK 17** ou superior;
+- **Apache Maven 3.9** ou superior;
+- **Git** configurado no PATH do sistema;
+- **PowerShell** (Windows) ou Bash (Linux/macOS).
 
-O fornecimento de contexto estrutural obtido por análise estática melhora a capacidade de um LLM de identificar regressões, efeitos colaterais e quebras de contrato que não estão visíveis apenas no diff de um pull request.
+---
 
-Este protótipo não responde à hipótese. Ele produz as duas revisões para um estudo posterior.
+## 2. Instalação e Compilação
 
-## 3. C1 - Diff-only
-
-```text
-Pull Request -> diff -> LLM -> comentários de code review
-```
-
-O modelo recebe somente o diff unificado dos arquivos Java.
-
-## 4. C2 - Diff + CIA
-
-```text
-Pull Request -> diff -> métodos alterados -> call graph
--> chamadores fora do diff -> diff + contexto estrutural
--> o mesmo LLM -> comentários de code review
-```
-
-Change Impact Analysis (CIA), neste protótipo, significa localizar os métodos que chamam os métodos alterados, até a profundidade pedida.
-
-## 5. Arquitetura
-
-```mermaid
-flowchart TD
-    A["Java Git Repository"] --> B["Git Diff"]
-    A --> C["JavaParser"]
-
-    B --> D["Changed Methods"]
-    C --> E["Call Graph"]
-
-    D --> F["Impact Analysis"]
-    E --> F
-
-    F --> G["Callers Outside Diff"]
-
-    B --> H1["C1: Diff Only"]
-    B --> H2["C2: Diff + CIA"]
-    G --> H2
-
-    H1 --> I1["LLM Review"]
-    H2 --> I2["Same LLM Review"]
-
-    I1 --> J1["review-c1.json"]
-    I2 --> J2["review-c2.json"]
-
-    J1 --> K["report.md"]
-    J2 --> K
-```
-
-A aplicação é uma CLI Java 17. Não há Spring Boot, banco, frontend nem integração com GitHub.
-
-## 6. Instalação
-
-Requisitos:
-
-- JDK 17 ou superior (o build emite bytecode 17);
-- Maven 3.9 ou superior;
-- Git, apenas para criar o repositório de demonstração.
+Clone o repositório e compile o projeto com o Maven:
 
 ```bash
 mvn clean package
 ```
 
-O executável fica em `target/impact-review.jar`.
+O artefato executável autônomo será gerado em `target/impact-review.jar`.
 
-## 7. Testes
-
-```bash
-mvn clean test
-```
-
-A suíte cobre o parser de diff, a detecção de métodos, o call graph, o analisador de impacto, o contexto estrutural, o isolamento dos prompts C1/C2 e o cliente HTTP com um servidor local.
-
-## 8. Empacotamento
+Para rodar a suíte de testes unitários:
 
 ```bash
-mvn clean package
+mvn test
 ```
 
-## 9. Configuração do LLM
+---
 
-O cliente fala o protocolo de chat completions compatível com OpenAI, usando `java.net.http.HttpClient`. Não há SDK proprietário.
+## 3. Configuração de Ambiente (`.env`)
 
-Copie `.env.example` e exporte as variáveis no terminal. O programa lê o ambiente; ele não carrega o arquivo `.env` sozinho.
+Copie o arquivo de exemplo `.env.example` para `.env` na raiz do projeto:
 
-```text
-LLM_BASE_URL=http://localhost:11434/v1
-LLM_API_KEY=
-LLM_MODEL=qwen2.5-coder:7b
+```bash
+cp .env.example .env
+```
+
+Configure as variáveis no arquivo `.env`:
+
+```env
+# 1. Configuração de Geração de Patches: Ollama Cloud (https://ollama.com/v1)
+LLM_BASE_URL=https://ollama.com/v1
+LLM_API_KEY=seu_token_ollama_aqui
+LLM_MODEL=gemma4:31b-cloud
 LLM_TEMPERATURE=0.1
+
+# 2. Configuração de Revisão de Código (C1 vs C2): Google Gemini API
+# Obtenha sua chave gratuita em https://aistudio.google.com/apikey
+GEMINI_API_KEY=seu_token_gemini_aqui
+GEMINI_MODEL=gemini-3.1-pro-preview
 ```
 
-Se `LLM_API_KEY` estiver vazia, o header `Authorization` não é enviado. Isso permite um servidor local como o Ollama.
+---
 
-As duas condições usam o mesmo modelo, a mesma temperatura, o mesmo system prompt e chamadas HTTP independentes. C1 não entra na conversa de C2.
+## 4. Guia Rápido de Execução
 
-## 10. Criação do demo
+### 4.1 Executar Revisões de Código com Gemini 3.1 Pro (Benchmark Joda-Time)
 
-O template em `samples/ecommerce-template` está na versão BASE: `ShippingService.calculateFee` devolve o frete em reais e `CheckoutService.calculateOrderTotal` soma esse valor ao preço dos itens.
-
-PowerShell:
+Os scripts [`scripts/run-review.ps1`](scripts/run-review.ps1) (Windows) e [`scripts/run-review.sh`](scripts/run-review.sh) (Linux/macOS) são o ponto de entrada principal para executar as revisões comparativas C1 vs C2 contra o dataset do Joda-Time:
 
 ```powershell
+# Windows (PowerShell):
+powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01
+powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 # Todos os 20 casos
+```
+
+```bash
+# Linux / macOS (Bash):
+./scripts/run-review.sh -i PR-01
+./scripts/run-review.sh # Todos os 20 casos
+```
+
+Os resultados de cada caso são salvos em `output/benchmark/PR-XX/`:
+- `review-c1.json`: Comentários estruturados gerados na condição Diff-Only;
+- `review-c2.json`: Comentários estruturados gerados na condição Diff + CIA;
+- `report.md`: Relatório comparativo com estatísticas de execução, latência e consumo de tokens.
+
+### 4.2 Validar Integridade dos Patches e Oráculos
+
+Para verificar a existência dos arquivos, validar esquemas JSON e checar a aplicação dos patches com `git apply --check` no Joda-Time:
+
+```powershell
+# Windows:
+powershell -ExecutionPolicy Bypass -File scripts/validate-patches.ps1
+```
+```bash
+# Linux / macOS:
+./scripts/validate-patches.sh
+```
+
+### 4.3 Teste Estrutural sem Chamada a LLM (Dry-Run)
+
+Para validar a extração do AST, identificação dos métodos modificados e cálculo dos chamadores no Call Graph sem consumir tokens de API:
+
+```powershell
+# Windows:
+powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01 -DryRun
+```
+```bash
+# Linux / macOS:
+./scripts/run-review.sh -i PR-01 --dry-run
+```
+
+### 4.4 Demonstração em Repositório Didático (Demo Repo)
+
+O projeto inclui um cenário didático de e-commerce (`samples/ecommerce-template`) para testes locais rápidos:
+
+```powershell
+# Windows:
 powershell -ExecutionPolicy Bypass -File scripts/create-demo-repo.ps1
 ```
-
-Bash:
-
 ```bash
-bash scripts/create-demo-repo.sh
+# Linux / macOS:
+./scripts/create-demo-repo.sh
 ```
 
-O script cria `demo-repo/`, faz o commit BASE, troca o retorno de `calculateFee` para centavos inteiros e faz o commit HEAD. O diff contém só `ShippingService`. O script imprime os hashes e o comando pronto.
-
-## 11. Dry-run
-
-O dry-run não chama o LLM e não precisa de chave.
-
-```bash
-java -jar target/impact-review.jar review \
-  --repo demo-repo \
-  --base HEAD~1 \
-  --head HEAD \
-  --mode both \
-  --depth 1 \
-  --dry-run
-```
-
-Padrões: `--mode both` e `--depth 1`. `--output` aponta para `output` quando omitido.
-
-## 12. Execução real
-
-Com o servidor de modelo no ar:
-
+Execução manual via CLI Java:
 ```bash
 java -jar target/impact-review.jar review \
   --repo demo-repo \
@@ -155,121 +130,52 @@ java -jar target/impact-review.jar review \
   --depth 1
 ```
 
-`--mode diff` executa só C1. `--mode cia` executa só C2. `--mode both` executa as duas, em chamadas separadas.
+---
 
-## 13. Saídas
+## 5. Referência de Comandos da CLI Java
 
-O diretório `output/` recebe:
+A CLI `target/impact-review.jar` aceita as seguintes opções no comando `review`:
 
-```text
-diff.patch
-changed-methods.json
-call-graph.json
-impacted-methods.json
-impact-context.txt
-prompt-c1.txt
-prompt-c2.txt
-raw-c1.txt
-raw-c2.txt
-review-c1.json
-review-c2.json
-report.md
-```
+| Parâmetro | Padrão | Descrição |
+| :--- | :--- | :--- |
+| `--repo <caminho>` | *(Obrigatório)* | Caminho do repositório Git alvo (ex.: `data/joda-time` ou `demo-repo`). |
+| `--base <ref>` | `HEAD~1` | Referência Git do commit base (antes da alteração). |
+| `--head <ref>` | `HEAD` | Referência Git do commit com as mudanças do PR. |
+| `--mode <both\|diff\|cia>` | `both` | `diff` executa apenas C1, `cia` executa apenas C2, `both` executa ambas. |
+| `--depth <int>` | `1` | Profundidade máxima de busca reversa de chamadores no Call Graph. |
+| `--output <dir>` | `output` | Diretório de destino para os artefatos gerados. |
+| `--dry-run` | `false` | Constrói o Call Graph e os prompts sem chamar a API do LLM. |
 
-Arquivos de uma condição que não rodou podem ficar ausentes. No dry-run não há `raw-*.txt` nem `review-*.json`.
+---
 
-`prompt-c1.txt` contém o diff e não contém `CheckoutService`. `prompt-c2.txt` contém o diff e o método chamador. `report.md` lista métodos alterados, impacto e metadados. Ele não declara qual condição é melhor.
-
-Se o modelo devolver cercas Markdown, elas são removidas antes do parse. Se o JSON continuar inválido, a resposta bruta é salva e o erro fica visível em `review-*.json` e no relatório.
-
-## 14. Call graph
-
-Para cada método e construtor explícito, o analisador percorre `MethodCallExpr` e tenta resolver a chamada com o Symbol Solver. A aresta guarda a direção chamador para chamado:
+## 6. Estrutura do Repositório
 
 ```text
-CheckoutService.calculateOrderTotal()
-        |
-        | CALLS
-        v
-ShippingService.calculateFee()
+impact-review/
+├── pom.xml                       # Configuração Maven e dependências (JavaParser, Jackson)
+├── .env                          # Variáveis de ambiente e chaves de API (ignorado pelo git)
+├── .env.example                  # Template com as variáveis necessárias
+├── data/
+│   ├── joda-time/                # Repositório alvo do benchmark
+│   ├── patches/                  # 20 Patches git unificados (PR-01 a PR-20)
+│   └── oracles/                  # 20 Oráculos determinísticos em JSON
+├── prompts/
+│   ├── mutation_prompt.md        # Diretriz e princípios metodológicos de mutação
+│   └── mutation_batches/         # Especificações dos 5 lotes de mutação (batch_1 a batch_5)
+├── scripts/
+│   ├── run-review.ps1 / .sh      # Executor de revisões (Gemini 3.1 Pro / DryRun)
+│   ├── validate-patches.ps1 / .sh# Validador de patches e oráculos com git apply
+│   ├── generate-patches.ps1 / .sh# Gerador automatizado de patches via Ollama Cloud
+│   └── create-demo-repo.ps1 / .sh# Utilitário para criação do repositório demo
+├── output/
+│   └── benchmark/                # Saídas organizadas por caso (PR-01 a PR-20)
+└── docs/
+    └── PROJECT_GUIDE.md          # Guia Metodológico Completo e Catálogo do Benchmark
 ```
 
-O grafo fica em memória, num mapa. Chamadas resolvidas para a biblioteca padrão não entram no grafo. O impacto que interessa é entre métodos do projeto.
+---
 
-## 15. Fallback heurístico
+## 7. Mais Informações
 
-Se o Symbol Solver falhar, a chamada é procurada pelo nome do método e pela quantidade de argumentos.
-
-- Um único método do projeto combina: a aresta entra como `HEURISTIC`.
-- Vários métodos combinam: a aresta é omitida e um warning é registrado.
-- Nenhum método combina: a chamada fica sem aresta e um warning é registrado.
-
-Uma resolução cujo tipo não coincide com o índice, mas cujo nome e aridade são únicos no projeto, também vira `HEURISTIC`.
-
-## 16. Limitações
-
-- Arquivos que não são Java ficam de fora do patch.
-- Métodos apagados por completo não são mapeados na versão HEAD.
-- O identificador é `pacote.Classe#metodo(quantidadeDeParametros)`. Duas sobrecargas com a mesma aridade colidem.
-- Não há análise de `new`, de fluxo de dados nem de chamadas feitas só por reflexão.
-- O grafo é montado com os fontes em disco. A árvore de trabalho precisa corresponder ao HEAD.
-- `--depth 1` traz só chamadores diretos. `--depth 2` sobe mais um nível. Ciclos são cortados por um conjunto de visitados.
-- No máximo 10 métodos impactados entram no contexto.
-- O contexto envia o código do método impactado, não o arquivo inteiro.
-
-Símbolo não resolvido, método sem range, arquivo Java inválido e chamada ambígua geram warning e a análise continua. O processo para só quando o repositório não existe, a ref Git é inválida, o diff não pode ser gerado ou a configuração essencial está ausente.
-
-## 17. Relação com Change Impact Analysis
-
-A CIA clássica estima o conjunto de entidades afetadas por uma mudança. Aqui o conjunto é obtido pelo call graph inverso: quem chama o método alterado, até a profundidade configurada. Métodos que já estão inteiros no diff não são repetidos no contexto enviado ao modelo.
-
-## 18. Diferença entre C1 e C2
-
-C1 e C2 compartilham modelo, temperatura, system prompt, formato JSON e parâmetros da requisição. A única diferença experimental é o bloco `STRUCTURAL IMPACT CONTEXT` no prompt de C2. C1 nunca recebe esse bloco nem o resultado de C2.
-
-O system prompt pede JSON neste formato:
-
-```json
-{
-  "comments": [
-    {
-      "severity": "LOW|MEDIUM|HIGH|CRITICAL",
-      "category": "BUG|REGRESSION|CONTRACT|SIDE_EFFECT|NULLABILITY|TEST|OTHER",
-      "file": "string|null",
-      "line": 0,
-      "message": "string",
-      "reasoning": "string",
-      "suggestion": "string",
-      "related_method": "string|null"
-    }
-  ]
-}
-```
-
-Sem problema concreto, a resposta esperada é `{ "comments": [] }`.
-
-## 19. Trabalho futuro: LLM-as-a-Judge
-
-Fora deste MVP. A avaliação futura deve ser pointwise: cada revisão é julgada sozinha. O juiz não deve escolher diretamente entre C1 e C2.
-
-```text
-review-c1.json -> Pointwise Judge -> metrics-c1.json
-review-c2.json -> Pointwise Judge -> metrics-c2.json
-```
-
-A estrutura reservada, ainda sem uso, está em `Oracle`:
-
-```java
-public class Oracle {
-    String bugDescription;
-    String changedMethod;
-    String impactedMethod;
-    String expectedBehavior;
-}
-```
-
-Não há chamada ao juiz nesta versão.
-
-## 20. Checklist
-
-O estado verificável da implementação está em [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md).
+- 🔬 **Metodologia Científica, Teoria e Catálogo de Casos:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
+- 📋 **Acompanhamento de Implementação Técnica:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md)

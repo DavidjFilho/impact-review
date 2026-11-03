@@ -1,0 +1,9 @@
+diff --git a/src/main/java/org/joda/time/Partial.java b/src/main/java/org/joda/time/Partial.java
+--- a/src/main/java/org/joda/time/Partial.java
++++ b/src/main/java/org/joda/time/Partial.java
+@@ -1,6 +1,6 @@
+     public boolean isMatch(ReadableInstant instant) {
+-        if (value != iValues[i]) {
++        if (value == iValues[i]) {
+             return false;
+         }

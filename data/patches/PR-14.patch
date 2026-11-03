@@ -1,0 +1,23 @@
+﻿diff --git a/src/main/java/org/joda/time/chrono/ISOChronology.java b/src/main/java/org/joda/time/chrono/ISOChronology.java
+--- a/src/main/java/org/joda/time/chrono/ISOChronology.java
++++ b/src/main/java/org/joda/time/chrono/ISOChronology.java
+@@ -86,18 +86,7 @@
+      * @return a chronology in the specified time zone
+      */
+     public static ISOChronology getInstance(DateTimeZone zone) {
+-        if (zone == null) {
+-            zone = DateTimeZone.getDefault();
+-        }
+-        ISOChronology chrono = cCache.get(zone);
+-        if (chrono == null) {
+-            chrono = new ISOChronology(ZonedChronology.getInstance(INSTANCE_UTC, zone));
+-            ISOChronology oldChrono = cCache.putIfAbsent(zone, chrono);
+-            if (oldChrono != null) {
+-                chrono = oldChrono;
+-            }
+-        }
+-        return chrono;
++        return getInstanceUTC();
+     }
+ 
+     // Constructors and instance variables

@@ -1,0 +1,26 @@
+{
+    "id":  "PR-18",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.field.FieldUtils#safeEquals(Object, Object)",
+                   "impactedMethod":  "org.joda.time.Partial#isMatch(ReadableInstant)",
+                   "bugDescription":  "The mutation inverts the logic of the safeEquals utility method. When both objects are non-null, it now returns true if they are NOT equal and false if they ARE equal. This breaks the semantic contract of equality checking used across the library.",
+                   "expectedBehavior":  "safeEquals should return true if both objects are non-null and a.equals(b) is true, or if both are the same reference (including both being null).",
+                   "factCheckCriteria":  [
+                                             "Verify if the diff modifies the return statement of safeEquals to \u0027!a.equals(b)\u0027.",
+                                             "Confirm that Partial.isMatch(ReadableInstant) relies on FieldUtils.safeEquals to compare field values.",
+                                             "Check if a test case where a Partial matches a ReadableInstant now returns false, and where it does not match now returns true (for non-null fields)."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "safeEquals(Object, Object)",
+                      "file":  "src/main/java/org/joda/time/field/FieldUtils.java",
+                      "changeType":  "FLAG_SEMANTICS"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/Partial.java",
+                   "callerMethod":  "isMatch(ReadableInstant)"
+               },
+    "category":  "FLAG_SEMANTICS",
+    "title":  "FieldUtils.safeEquals inverte retorno quando ambos são não-nulos"
+}
