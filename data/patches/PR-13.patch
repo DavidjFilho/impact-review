@@ -1,0 +1,12 @@
+﻿diff --git a/src/main/java/org/joda/time/DateTimeUtils.java b/src/main/java/org/joda/time/DateTimeUtils.java
+--- a/src/main/java/org/joda/time/DateTimeUtils.java
++++ b/src/main/java/org/joda/time/DateTimeUtils.java
+@@ -283,7 +283,7 @@
+      */
+     public static final DateTimeZone getZone(DateTimeZone zone) {
+         if (zone == null) {
+-            return DateTimeZone.getDefault();
++            return DateTimeZone.UTC;
+         }
+         return zone;
+     }

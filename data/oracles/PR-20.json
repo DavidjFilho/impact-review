@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-20",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.Partial#isMatch(ReadableInstant)",
+                   "impactedMethod":  "org.joda.time.LocalDate#equals(Object)",
+                   "bugDescription":  "A mutação inverte a lógica de validação do método isMatch. Originalmente, o método retorna \u0027false\u0027 assim que encontra qualquer campo divergente entre o Partial e o Instant. Com a alteração, se os valores forem iguais, o loop continua; se forem diferentes, o código simplesmente ignora a divergência e prossegue para o próximo campo, resultando em um retorno \u0027true\u0027 para quase qualquer entrada, a menos que a lógica de controle de fluxo seja explicitamente interrompida (o que não ocorre aqui).",
+                   "expectedBehavior":  "O método isMatch deve retornar \u0027false\u0027 se qualquer campo definido no Partial for diferente do valor correspondente no ReadableInstant.",
+                   "factCheckCriteria":  [
+                                             "Verificar se o método isMatch agora retorna \u0027true\u0027 mesmo quando os valores dos campos do Partial e do ReadableInstant são explicitamente diferentes.",
+                                             "Confirmar que a condição \u0027if (instant.getFieldValue(iTypes[i]) != iValues[i]) return false;\u0027 foi substituída por uma lógica que não interrompe a execução em caso de desigualdade.",
+                                             "Validar se LocalDate.equals(Object) (que depende de Partial/isMatch internamente em certas versões ou implementações de comparação de datas) passa a retornar \u0027true\u0027 para datas distintas."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "isMatch(ReadableInstant)",
+                      "file":  "src/main/java/org/joda/time/Partial.java",
+                      "changeType":  "FLAG_SEMANTICS"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/LocalDate.java",
+                   "callerMethod":  "equals(Object)"
+               },
+    "category":  "FLAG_SEMANTICS",
+    "title":  "Partial.isMatch inverte validação de campos parciais"
+}

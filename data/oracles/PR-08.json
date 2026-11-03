@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-08",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.PeriodType.standard()",
+                   "impactedMethod":  "org.joda.time.base.BasePeriod.checkPeriodType(org.joda.time.PeriodType)",
+                   "bugDescription":  "The mutation alters the lazy initialization of the \u0027cStandard\u0027 static field. Instead of instantiating the standard PeriodType when it is null, the method now returns null. This violates the implicit contract that PeriodType.standard() always returns a valid, non-null PeriodType instance.",
+                   "expectedBehavior":  "PeriodType.standard() should always return a singleton instance of PeriodType containing the standard duration fields (years, months, weeks, days, hours, minutes, seconds, millis), regardless of whether it was previously initialized.",
+                   "factCheckCriteria":  [
+                                             "Verify if PeriodType.standard() returns null when called for the first time in a JVM session.",
+                                             "Verify if BasePeriod.checkPeriodType(PeriodType) throws a NullPointerException or fails a null check when passed the result of PeriodType.standard().",
+                                             "Confirm that the public signature of standard() remains unchanged (returns PeriodType)."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "standard()",
+                      "file":  "src/main/java/org/joda/time/PeriodType.java",
+                      "changeType":  "NULLABILITY_CONTRACT"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/base/BasePeriod.java",
+                   "callerMethod":  "checkPeriodType(PeriodType)"
+               },
+    "category":  "NULLABILITY_CONTRACT",
+    "title":  "PeriodType.standard retorna null se o cache estiver vazio"
+}

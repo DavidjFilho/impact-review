@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-06",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.DateTimeUtils#getZone(DateTimeZone)",
+                   "impactedMethod":  "org.joda.time.chrono.ISOChronology#getInstance(DateTimeZone)",
+                   "bugDescription":  "The method DateTimeUtils.getZone(DateTimeZone) is designed to ensure a non-null DateTimeZone is returned by falling back to the system default if the input is null. By removing this check, the method now returns null when passed a null argument. This violates the method\u0027s contract (\u0027@return the time zone, never null\u0027) and causes a NullPointerException in calling methods, such as ISOChronology.getInstance(DateTimeZone), which immediately dereferences the returned zone object.",
+                   "expectedBehavior":  "When DateTimeUtils.getZone(null) is called, it should return DateTimeZone.getDefault(), ensuring that subsequent operations on the returned object do not throw a NullPointerException.",
+                   "factCheckCriteria":  [
+                                             "Verify that the if (zone == null) block was removed from DateTimeUtils.getZone.",
+                                             "Confirm that calling DateTimeUtils.getZone(null) now returns null instead of a valid DateTimeZone instance.",
+                                             "Verify that ISOChronology.getInstance(null) now triggers a NullPointerException because it relies on DateTimeUtils.getZone to handle the null input."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "getZone(DateTimeZone)",
+                      "file":  "src/main/java/org/joda/time/DateTimeUtils.java",
+                      "changeType":  "NULLABILITY_CONTRACT"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/chrono/ISOChronology.java",
+                   "callerMethod":  "getInstance(DateTimeZone)"
+               },
+    "category":  "NULLABILITY_CONTRACT",
+    "title":  "DateTimeUtils.getZone retorna null quando o fuso for nulo"
+}

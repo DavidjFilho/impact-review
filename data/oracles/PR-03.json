@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-03",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.Days#toStandardHours()",
+                   "impactedMethod":  "org.joda.time.Hours#standardHoursIn(org.joda.time.ReadablePeriod)",
+                   "bugDescription":  "The mutation introduces a SCALE_MISMATCH by changing the conversion factor from 24 hours per day (DateTimeConstants.HOURS_PER_DAY) to 12 hours per day. This breaks the fundamental contract of the \u0027standard\u0027 conversion methods in Joda-Time, which assume a fixed 24-hour day.",
+                   "expectedBehavior":  "Calling toStandardHours() on a Days object with value N should return an Hours object with value N * 24. With the mutation, it returns N * 12.",
+                   "factCheckCriteria":  [
+                                             "Verify if the multiplication factor in Days.toStandardHours() was changed from DateTimeConstants.HOURS_PER_DAY (or 24) to 12.",
+                                             "Confirm that a Days instance of 1 day now results in 12 hours instead of 24 hours when toStandardHours() is invoked.",
+                                             "Check if the public method signature remains unchanged to ensure compilation."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "toStandardHours()",
+                      "file":  "src/main/java/org/joda/time/Days.java",
+                      "changeType":  "SCALE_MISMATCH"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/Hours.java",
+                   "callerMethod":  "standardHoursIn(ReadablePeriod)"
+               },
+    "category":  "SCALE_MISMATCH",
+    "title":  "Days.toStandardHours assume jornada de 12 horas em vez de 24 horas"
+}

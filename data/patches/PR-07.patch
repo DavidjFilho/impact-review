@@ -1,0 +1,12 @@
+﻿diff --git a/src/main/java/org/joda/time/DateTimeUtils.java b/src/main/java/org/joda/time/DateTimeUtils.java
+--- a/src/main/java/org/joda/time/DateTimeUtils.java
++++ b/src/main/java/org/joda/time/DateTimeUtils.java
+@@ -316,8 +316,5 @@
+      * @return the duration in milliseconds
+      */
+     public static final long getDurationMillis(ReadableDuration duration) {
+-        if (duration == null) {
+-            return 0L;
+-        }
+         return duration.getMillis();
+     }

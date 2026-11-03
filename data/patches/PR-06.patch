@@ -1,0 +1,13 @@
+﻿diff --git a/src/main/java/org/joda/time/DateTimeUtils.java b/src/main/java/org/joda/time/DateTimeUtils.java
+--- a/src/main/java/org/joda/time/DateTimeUtils.java
++++ b/src/main/java/org/joda/time/DateTimeUtils.java
+@@ -282,8 +282,6 @@
+      * @return the time zone, never null
+      */
+     public static final DateTimeZone getZone(DateTimeZone zone) {
+-        if (zone == null) {
+-            return DateTimeZone.getDefault();
+-        }
++        // Removed fallback to default zone to introduce nullability bug
+         return zone;
+     }

@@ -1,0 +1,26 @@
+﻿{
+    "id":  "PR-16",
+    "oracle":  {
+                   "changedMethod":  "org.joda.time.DateTimeUtils.getInstantChronology(ReadableInstant)",
+                   "impactedMethod":  "org.joda.time.Interval.\u003cinit\u003e(ReadableInstant, ReadableInstant)",
+                   "bugDescription":  "The mutation forces the method to always return ISOChronology, ignoring the actual chronology associated with the provided ReadableInstant. This breaks the contract for any non-ISO chronology (e.g., BuddhistChronology, CopticChronology). When an Interval is instantiated using instants from a non-ISO chronology, the Interval will incorrectly adopt the ISO chronology, leading to inconsistent date calculations and potential exceptions when the interval is used in conjunction with its original chronology.",
+                   "expectedBehavior":  "The method should return the chronology of the provided instant if it exists; otherwise, it should fall back to ISOChronology. If a BuddhistChronology instant is passed, the method must return the BuddhistChronology instance.",
+                   "factCheckCriteria":  [
+                                             "Verify if a ReadableInstant with a non-ISO chronology (e.g., BuddhistChronology) is passed to getInstantChronology.",
+                                             "Check if the returned Chronology is an instance of ISOChronology instead of the expected non-ISO chronology.",
+                                             "Confirm that an Interval created with non-ISO instants now reports ISOChronology via its getChronology() method."
+                                         ]
+               },
+    "changeset":  {
+                      "method":  "getInstantChronology(ReadableInstant)",
+                      "file":  "src/main/java/org/joda/time/DateTimeUtils.java",
+                      "changeType":  "TIMEZONE_FALLBACK"
+                  },
+    "impact":  {
+                   "depth":  1,
+                   "file":  "src/main/java/org/joda/time/Interval.java",
+                   "callerMethod":  "\u003cinit\u003e(ReadableInstant, ReadableInstant)"
+               },
+    "category":  "TIMEZONE_FALLBACK",
+    "title":  "DateTimeUtils.getInstantChronology ignora cronologia do instante"
+}
