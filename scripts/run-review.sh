@@ -2,7 +2,7 @@
 # ==============================================================================
 # ImpactReview: Executor de Revisão de Código (C1 vs C2)
 #
-# Provedor padrão: Google Gemini 3.1 Pro (via generativelanguage.googleapis.com)
+# Provedor padrão: Ollama Cloud (via https://ollama.com/v1) ou Google Gemini 3.1 Pro
 #
 # Uso:
 #   ./scripts/run-review.sh -i PR-01              # Executa apenas o caso PR-01 com o Gemini
@@ -26,7 +26,7 @@ ID=""
 MODE="both"
 DEPTH=1
 MODEL=""
-PROVIDER="gemini"
+PROVIDER="${REVIEWER_PROVIDER:-ollama}"
 DRY_RUN=false
 
 while [[ $# -gt 0 ]]; do
@@ -119,32 +119,40 @@ if [ "$DRY_RUN" = false ]; then
 
         export LLM_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai"
         export LLM_API_KEY="$api_key"
+        export OLLAMA_API_KEY="$api_key"
 
         if [ -z "$MODEL" ]; then
             MODEL="${GEMINI_MODEL:-gemini-3.1-pro-preview}"
         fi
+        export LLM_TEMPERATURE="0.1"
     else
-        # Provedor alternativo (Ollama / OpenAI)
-        if [ -z "${LLM_API_KEY:-}" ] || [[ "$LLM_API_KEY" =~ ^seu_token|^gsk_ ]]; then
+        # Provedor Revisor: Ollama Cloud (https://ollama.com/v1)
+        base_url="${REVIEWER_BASE_URL:-${LLM_BASE_URL:-https://ollama.com/v1}}"
+        api_key="${REVIEWER_API_KEY:-${LLM_API_KEY:-${OLLAMA_API_KEY:-}}}"
+
+        if [ -z "$api_key" ] || [[ "$api_key" =~ ^seu_token|^gsk_ ]]; then
             echo ""
-            echo -e "\033[31mERRO: LLM_API_KEY não encontrada no arquivo .env!\033[0m"
-            echo -e "\033[33mDefina LLM_API_KEY no arquivo .env antes de executar este script.\033[0m"
+            echo -e "\033[31mERRO: Token do Ollama Cloud não encontrado no arquivo .env!\033[0m"
+            echo -e "\033[33mDefina LLM_API_KEY ou REVIEWER_API_KEY no arquivo .env.\033[0m"
             echo ""
             exit 1
         fi
 
-        if [ -z "${LLM_BASE_URL:-}" ]; then
-            export LLM_BASE_URL="https://ollama.com/v1"
-        fi
+        export LLM_BASE_URL="$base_url"
+        export LLM_API_KEY="$api_key"
+        export OLLAMA_API_KEY="$api_key"
+        export REVIEWER_BASE_URL="$base_url"
+        export REVIEWER_API_KEY="$api_key"
+
         if [ -z "$MODEL" ]; then
-            MODEL="${LLM_MODEL:-gemma4:31b-cloud}"
+            MODEL="${REVIEWER_MODEL:-${LLM_MODEL:-qwen2.5-coder:32b}}"
         fi
+        export LLM_TEMPERATURE="${REVIEWER_TEMPERATURE:-${LLM_TEMPERATURE:-0.1}}"
+        export REVIEWER_TEMPERATURE="$LLM_TEMPERATURE"
     fi
 
     export LLM_MODEL="$MODEL"
-    if [ -z "${LLM_TEMPERATURE:-}" ]; then
-        export LLM_TEMPERATURE="0.1"
-    fi
+    export REVIEWER_MODEL="$MODEL"
 fi
 
 # 4. Seleciona os casos a processar

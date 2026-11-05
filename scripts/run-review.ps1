@@ -3,7 +3,7 @@ param(
     [string]$Mode = "both",
     [int]$Depth = 1,
     [string]$Model = "",
-    [string]$Provider = "gemini",
+    [string]$Provider = "ollama",
     [Alias("Simular")]
     [switch]$DryRun
 )
@@ -50,8 +50,8 @@ if (-not $DryRun) {
             $env:GEMINI_API_KEY
         } elseif ($env:GOOGLE_API_KEY) {
             $env:GOOGLE_API_KEY
-        } elseif ($env:LLM_API_KEY -and ($env:LLM_API_KEY -match '^AIzaSy')) {
-            $env:LLM_API_KEY
+        } elseif ($env:OLLAMA_API_KEY -and ($env:OLLAMA_API_KEY -match '^AIzaSy')) {
+            $env:OLLAMA_API_KEY
         } else { "" }
 
         if (-not $apiKey -or $apiKey -match '^AIzaSy_SEU_TOKEN|^seu_token') {
@@ -65,33 +65,40 @@ if (-not $DryRun) {
         }
 
         $env:LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-        $env:LLM_API_KEY = $apiKey
+        $env:OLLAMA_API_KEY = $apiKey
 
         if (-not $Model) {
             $Model = if ($env:GEMINI_MODEL) { $env:GEMINI_MODEL } else { "gemini-3.1-pro-preview" }
         }
+        $env:LLM_TEMPERATURE = "0.1"
     } else {
-        # Provedor alternativo (Ollama / OpenAI)
-        if (-not $env:LLM_API_KEY -or $env:LLM_API_KEY -match '^seu_token|^gsk_') {
+        # Provedor Revisor: Ollama Cloud (https://ollama.com/v1)
+        $baseUrl = if ($env:REVIEWER_BASE_URL) { $env:REVIEWER_BASE_URL } elseif ($env:LLM_BASE_URL) { $env:LLM_BASE_URL } else { "https://ollama.com/v1" }
+        $apiKey = if ($env:REVIEWER_API_KEY) { $env:REVIEWER_API_KEY } elseif ($env:LLM_API_KEY) { $env:LLM_API_KEY } elseif ($env:OLLAMA_API_KEY) { $env:OLLAMA_API_KEY } else { "" }
+
+        if (-not $apiKey -or $apiKey -match '^seu_token|^gsk_') {
             Write-Host ""
-            Write-Host "ERRO: LLM_API_KEY não encontrada no arquivo .env!" -ForegroundColor Red
-            Write-Host "Defina LLM_API_KEY no arquivo .env antes de executar este script." -ForegroundColor Yellow
+            Write-Host "ERRO: Token do Ollama Cloud não encontrado no arquivo .env!" -ForegroundColor Red
+            Write-Host "Defina LLM_API_KEY ou REVIEWER_API_KEY no arquivo .env." -ForegroundColor Yellow
             Write-Host ""
             exit 1
         }
 
-        if (-not $env:LLM_BASE_URL) {
-            $env:LLM_BASE_URL = "https://ollama.com/v1"
-        }
+        $env:LLM_BASE_URL = $baseUrl
+        $env:LLM_API_KEY = $apiKey
+        $env:OLLAMA_API_KEY = $apiKey
+        $env:REVIEWER_BASE_URL = $baseUrl
+        $env:REVIEWER_API_KEY = $apiKey
+
         if (-not $Model) {
-            $Model = if ($env:LLM_MODEL) { $env:LLM_MODEL } else { "gemma4:31b-cloud" }
+            $Model = if ($env:REVIEWER_MODEL) { $env:REVIEWER_MODEL } elseif ($env:LLM_MODEL) { $env:LLM_MODEL } else { "qwen2.5-coder:32b" }
         }
+        $env:LLM_TEMPERATURE = if ($env:REVIEWER_TEMPERATURE) { $env:REVIEWER_TEMPERATURE } elseif ($env:LLM_TEMPERATURE) { $env:LLM_TEMPERATURE } else { "0.1" }
+        $env:REVIEWER_TEMPERATURE = $env:LLM_TEMPERATURE
     }
 
     $env:LLM_MODEL = $Model
-    if (-not $env:LLM_TEMPERATURE) {
-        $env:LLM_TEMPERATURE = "0.1"
-    }
+    $env:REVIEWER_MODEL = $Model
 }
 
 # 4. Seleciona os casos a processar
