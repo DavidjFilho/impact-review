@@ -1,8 +1,0 @@
-diff --git a/src/main/java/org/joda/time/field/FieldUtils.java b/src/main/java/org/joda/time/field/FieldUtils.java
---- a/src/main/java/org/joda/time/field/FieldUtils.java
-+++ b/src/main/java/org/joda/time/field/FieldUtils.java
-@@ -1,5 +1,5 @@
-     public static boolean safeEquals(Object a, Object b) {
--        return a.equals(b);
-+        return !a.equals(b);
-     }

@@ -1,8 +1,0 @@
-diff --git a/src/main/java/org/joda/time/base/BaseInterval.java b/src/main/java/org/joda/time/base/BaseInterval.java
---- a/src/main/java/org/joda/time/base/BaseInterval.java
-+++ b/src/main/java/org/joda/time/base/BaseInterval.java
-@@ -1,5 +1,5 @@
-     public boolean isAfter(long millisInstant) {
--        return (getStartMillis() > millisInstant);
-+        return (getStartMillis() >= millisInstant);
-     }
