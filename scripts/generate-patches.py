@@ -249,10 +249,21 @@ def main():
                 # Extrai JSON mesmo se o modelo envolver em blocos de markdown ```json ... ```
                 cleaned = content.strip()
                 match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL)
-                if match:
-                    result = json.loads(match.group(1))
-                else:
-                    result = json.loads(cleaned)
+                raw_json_str = match.group(1) if match else cleaned
+                try:
+                    result = json.loads(raw_json_str)
+                except Exception:
+                    # Tenta encontrar primeiro { e último }
+                    start_idx = raw_json_str.find('{')
+                    end_idx = raw_json_str.rfind('}')
+                    if start_idx != -1 and end_idx != -1:
+                        try:
+                            result = json.loads(raw_json_str[start_idx:end_idx+1], strict=False)
+                        except Exception as e2:
+                            print(f"[DEBUG LLM OUTPUT]\n{content}\n[/DEBUG LLM OUTPUT]")
+                            raise e2
+                    else:
+                        raise
 
                 raw_patch = result.get("diff_patch", "").strip()
 

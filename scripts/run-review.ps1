@@ -91,7 +91,7 @@ if (-not $DryRun) {
         $env:REVIEWER_API_KEY = $apiKey
 
         if (-not $Model) {
-            $Model = if ($env:REVIEWER_MODEL) { $env:REVIEWER_MODEL } elseif ($env:LLM_MODEL) { $env:LLM_MODEL } else { "qwen2.5-coder:32b" }
+            $Model = if ($env:REVIEWER_MODEL) { $env:REVIEWER_MODEL } elseif ($env:LLM_MODEL) { $env:LLM_MODEL } else { "gpt-oss:120b" }
         }
         $env:LLM_TEMPERATURE = if ($env:REVIEWER_TEMPERATURE) { $env:REVIEWER_TEMPERATURE } elseif ($env:LLM_TEMPERATURE) { $env:LLM_TEMPERATURE } else { "0.1" }
         $env:REVIEWER_TEMPERATURE = $env:LLM_TEMPERATURE

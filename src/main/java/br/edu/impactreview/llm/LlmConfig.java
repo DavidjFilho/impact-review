@@ -4,7 +4,7 @@ import br.edu.impactreview.FatalReviewException;
 
 public record LlmConfig(String baseUrl, String apiKey, String model, double temperature) {
     public static final String DEFAULT_BASE_URL = "https://ollama.com/v1";
-    public static final String DEFAULT_MODEL = "qwen2.5-coder:32b";
+    public static final String DEFAULT_MODEL = "gpt-oss:120b";
     public static final double DEFAULT_TEMPERATURE = 0.1;
 
     public static LlmConfig defaults() {

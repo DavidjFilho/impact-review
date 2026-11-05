@@ -145,7 +145,7 @@ if [ "$DRY_RUN" = false ]; then
         export REVIEWER_API_KEY="$api_key"
 
         if [ -z "$MODEL" ]; then
-            MODEL="${REVIEWER_MODEL:-${LLM_MODEL:-qwen2.5-coder:32b}}"
+            MODEL="${REVIEWER_MODEL:-${LLM_MODEL:-gpt-oss:120b}}"
         fi
         export LLM_TEMPERATURE="${REVIEWER_TEMPERATURE:-${LLM_TEMPERATURE:-0.1}}"
         export REVIEWER_TEMPERATURE="$LLM_TEMPERATURE"

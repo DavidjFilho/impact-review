@@ -161,6 +161,8 @@ def call_judge_api(
                 choice = data["choices"][0]["message"]
                 content = choice.get("content", "")
                 parsed = json.loads(content)
+                if isinstance(parsed, list) and len(parsed) > 0 and isinstance(parsed[0], dict):
+                    parsed = parsed[0]
                 return parsed
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace")
@@ -544,6 +546,8 @@ def main():
                 print("  [C1] Carregando julgamento existente de judge-c1.json")
                 with open(judge_c1_file, "r", encoding="utf-8-sig") as f:
                     judge_c1 = json.load(f)
+                if isinstance(judge_c1, list) and len(judge_c1) > 0:
+                    judge_c1 = judge_c1[0]
             else:
                 print("  [C1] Executando avaliação Pointwise do Diff-Only...")
                 with open(c1_file, "r", encoding="utf-8-sig") as f:
@@ -560,6 +564,8 @@ def main():
                     temperature=temp,
                     dry_run=args.dry_run,
                 )
+                if isinstance(judge_c1, list) and len(judge_c1) > 0:
+                    judge_c1 = judge_c1[0]
                 with open(judge_c1_file, "w", encoding="utf-8") as f:
                     json.dump(judge_c1, f, indent=2, ensure_ascii=False)
                 print(f"  [C1] Nota: {judge_c1.get('total_score')}/10 | Gravado em judge-c1.json")
@@ -576,6 +582,8 @@ def main():
                 print("  [C2] Carregando julgamento existente de judge-c2.json")
                 with open(judge_c2_file, "r", encoding="utf-8-sig") as f:
                     judge_c2 = json.load(f)
+                if isinstance(judge_c2, list) and len(judge_c2) > 0:
+                    judge_c2 = judge_c2[0]
             else:
                 print("  [C2] Executando avaliação Pointwise do Diff + CIA...")
                 with open(c2_file, "r", encoding="utf-8-sig") as f:
@@ -592,6 +600,8 @@ def main():
                     temperature=temp,
                     dry_run=args.dry_run,
                 )
+                if isinstance(judge_c2, list) and len(judge_c2) > 0:
+                    judge_c2 = judge_c2[0]
                 with open(judge_c2_file, "w", encoding="utf-8") as f:
                     json.dump(judge_c2, f, indent=2, ensure_ascii=False)
                 print(f"  [C2] Nota: {judge_c2.get('total_score')}/10 | Gravado em judge-c2.json")
