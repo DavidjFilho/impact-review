@@ -4,6 +4,7 @@ param(
     [int]$Depth = 1,
     [string]$Model = "",
     [string]$Provider = "ollama",
+    [string]$OutputDir = "output\benchmark",
     [Alias("Simular")]
     [switch]$DryRun
 )
@@ -149,7 +150,7 @@ foreach ($file in $oracleFiles) {
         git commit -m "HEAD: Mutation for $caseId" --quiet
         $head = git rev-parse HEAD
 
-        $outputDir = Join-Path $Root "output\benchmark\$caseId"
+        $outputDir = Join-Path (Join-Path $Root $OutputDir) $caseId
 
         $cmdArgs = @(
             "-jar", $JarPath,
@@ -180,7 +181,7 @@ foreach ($file in $oracleFiles) {
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host " Execução concluída com sucesso!" -ForegroundColor Green
-Write-Host " Resultados em: output\benchmark\" -ForegroundColor Green
+Write-Host " Resultados em: $OutputDir\" -ForegroundColor Green
 if (-not $DryRun) {
     Write-Host " - review-c1.json (Comentários da condição diff-only)" -ForegroundColor White
     Write-Host " - review-c2.json (Comentários da condição diff + CIA)" -ForegroundColor White

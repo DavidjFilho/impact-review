@@ -57,18 +57,35 @@ flowchart TD
 
 ---
 
-## 2. Fundamentação Teórica da Construção dos Dados
+## 2. Por que um Dataset Sintético? Justificativa e Ameaças à Validade
 
-A construção de uma base controlada de Pull Requests com **injeção proposital de falhas** e **Oráculos Determinísticos (`oracle.json`)**, em substituição à mineração cega de PRs históricos, fundamenta-se na literatura de Engenharia de Software:
+O dataset é composto por Pull Requests **sintéticos**: falhas injetadas propositalmente no Joda-Time, cada uma acompanhada de um **Oráculo Determinístico (`oracle.json`)**. A escolha não é de conveniência. Ela decorre de quatro requisitos que o experimento C1 vs C2 impõe e que PRs reais minerados do GitHub não satisfazem ao mesmo tempo.
 
-1. **Isolamento da Variável Independente (*Base Rate Fallacy*):**
-   Em históricos reais do GitHub, a imensa maioria dos PRs contém falhas puramente locais (erros de sintaxe ou lógica no próprio método). Se usássemos PRs aleatórios, a condição C1 teria acurácia artificialmente alta e o efeito da variável independente (a presença dos chamadores) ficaria estatisticamente diluído. Ao injetar quebras interprocedurais, **100% dos casos testam o limite da miopia do diff**.
-2. **Combate a Alucinações com Ground Truth Absoluto (*Tantithamthavorn et al., 2026*):**
-   LLMs sofrem com alucinações e comentários puramente cosméticos. O oráculo determinístico define de forma inquestionável: o método causador, o chamador impactado e os critérios estritos de aceitação (*fact-check criteria*).
-3. **Avaliação Ancorada em Referência (*Wang et al., 2025*):**
-   *Wang et al. (2025)* demonstraram que avaliações abertas por LLM têm baixa correlação com julgamento humano em Engenharia de Software, mas atingem **alta concordância quando ancoradas em fatos objetivos**. O oráculo transforma o julgamento subsequente em uma verificação de fatos (*Pointwise Fact-Checking*).
-4. **Controle de Granularidade (*Göçmen et al., 2025 - CHID*):**
-   Cada caso altera **exatamente 1 método em 1 arquivo Java**, preservando assinaturas e tipagens para compilar sem erros de sintaxe, isolando o efeito da quebra em tempo de execução.
+### 2.1 Requisitos do experimento e por que PRs reais não os atendem
+
+| Requisito do experimento | Problema com PRs reais minerados | Como o dataset sintético resolve |
+| :--- | :--- | :--- |
+| **R1. Ground truth conhecido** — saber exatamente qual é o defeito, qual método o causa e qual chamador quebra. | Em PRs reais, o "defeito" só é conhecido *a posteriori* (por um bug report ou commit de correção), e a ligação causa → chamador raramente está documentada. Rotular manualmente cada caso exige especialistas e gera rótulos ambíguos. | Cada mutação é criada com um oráculo que fixa método causador, chamador impactado, comportamento esperado e critérios de verificação. |
+| **R2. Defeito necessariamente interprocedural** — a falha deve se manifestar **fora do diff**, que é a única coisa que C2 acrescenta. | A maior parte dos defeitos reais é local ao método alterado. Uma amostra aleatória teria poucos casos em que o contexto CIA poderia ajudar, diluindo o efeito (problema de taxa-base) e exigindo uma amostra muito maior para ter poder estatístico. | Todos os 20 casos são construídos para que o efeito apareça em um chamador fora do diff: 100% dos casos testam a "miopia do diff". |
+| **R3. Ausência de contaminação de dados** — o revisor não pode ter visto o defeito e a correção durante o treinamento. | Joda-Time é um projeto público e antigo. Seus PRs, issues e correções históricas (incluindo os bugs catalogados no Defects4J) provavelmente estão no corpus de treinamento dos LLMs. Um acerto poderia ser **memorização**, não raciocínio (*Sallou et al., 2024*). | As mutações são novas e não existem em nenhum histórico público. Um acerto só pode vir da análise do diff e do contexto fornecido. |
+| **R4. Controle de variáveis de confusão** — o diff deve ser comparável entre casos e conter só a mudança relevante. | PRs reais misturam refatorações, formatação, testes e várias mudanças por arquivo. Tamanho e ruído do diff variam muito e afetam a revisão independentemente do CIA. | Cada caso altera **exatamente 1 método em 1 arquivo**, preserva assinaturas e compila. O diff é pequeno e homogêneo; a única diferença entre C1 e C2 é o bloco de contexto CIA (*Göçmen et al., 2025*). |
+
+Além disso, o oráculo viabiliza a **avaliação ancorada em referência**: *Wang et al. (2025)* mostram que juízes LLM têm concordância baixa com humanos em julgamentos abertos de Engenharia de Software, e concordância maior quando há uma referência objetiva. O oráculo transforma o julgamento em verificação de fatos (Seção 6).
+
+### 2.2 Precedente metodológico: injeção de falhas é prática aceita
+
+Injetar falhas artificiais para avaliar técnicas de detecção é o princípio do **teste de mutação**, com validação empírica na literatura:
+- *Andrews, Briand e Labiche (2005)* mostraram que mutantes gerados sistematicamente produzem resultados de detecção semelhantes aos de falhas reais, ao contrário de falhas semeadas à mão;
+- *Just et al. (2014)* encontraram correlação significativa entre a detecção de mutantes e a detecção de falhas reais em 357 bugs do Defects4J (que inclui o próprio Joda-Time).
+
+As 5 categorias deste dataset (escala, nulidade, fronteira, fuso horário e semântica de flag) correspondem a operadores de mutação clássicos (troca de constante, troca de operador relacional, remoção de verificação de nulo, negação de condição), aplicados em métodos com chamadores reais.
+
+### 2.3 Ameaças à validade e mitigações
+
+- **Validade externa (realismo):** mutações de um único método são mais simples que PRs reais. Os resultados medem se o CIA ajuda **quando** existe uma quebra interprocedural, não a frequência dessas quebras na prática. *Mitigação futura:* replicar o experimento nos bugs reais do projeto Time do Defects4J, filtrando os que têm efeito em chamadores, e comparar a direção do efeito.
+- **Viés do gerador:** as mutações foram geradas por um LLM (`gemma4:31b-cloud`), que pode produzir defeitos com "estilo de LLM", mais fáceis de reconhecer para outro LLM. *Mitigação:* gerador e revisor são de famílias diferentes; todos os patches foram validados com `git apply --check` e pelo analisador de grafo de chamadas (que confirma o chamador impactado). A validação humana do juiz (Seção 7.5) também permite checar, na subamostra, se os defeitos são plausíveis.
+- **Defeitos óbvios no diff:** várias mutações (ex.: `* 12` em vez de `* 24`) são visíveis só pelo diff, o que explica o teto em `injected_fault_detection` nas duas condições. Por isso a métrica primária é a **consciência interprocedural**, não a detecção.
+- **Tamanho da amostra (n = 20):** é suficiente para detectar efeitos médios a grandes com teste pareado, mas não efeitos pequenos. A análise de variância e significância está na Seção 7.4.
 
 ---
 
@@ -280,7 +297,7 @@ Os resultados consolidados gerados em `output/benchmark/evaluation-summary.md`:
 | Dimensão Avaliada | Média C1 (Diff-Only) | Média C2 (Diff + CIA) | Ganho Líquido ($\Delta$) | Impacto Estrutural Observado |
 | :--- | :---: | :---: | :---: | :--- |
 | **1. Detecção da Falha Injetada** | 2.00 / 2.00 | 2.00 / 2.00 | **0.00** | Neutro (ambos identificam o defeito local no diff) |
-| **2. Consciência Interprocedural** | **0.95 / 2.00** | **1.35 / 2.00** | **+0.40** | **Ganho Expressivo (+42.1% em favor de C2)** |
+| **2. Consciência Interprocedural** | **0.95 / 2.00** | **1.35 / 2.00** | **+0.40** | **Ganho significativo (p = 0.028; ver 7.4)** |
 | **3. Explicação Causal** | 1.95 / 2.00 | 2.00 / 2.00 | **+0.05** | Ganho Positivo (C2 detalha o efeito cascata) |
 | **4. Acionabilidade** | 2.00 / 2.00 | 2.00 / 2.00 | **0.00** | Neutro (ambos geram sugestões acionáveis) |
 | **5. Grounding e Não-Alucinação** | 1.90 / 2.00 | 1.90 / 2.00 | **0.00** | Neutro (ausência de alucinações em ambas) |
@@ -292,7 +309,7 @@ Os resultados consolidados gerados em `output/benchmark/evaluation-summary.md`:
 - **Vitórias de C1 (Diff-Only superior):** **2 casos (10.0%)**
 
 > [!IMPORTANT]
-> A razão de vitórias de **5 para 1 em favor de C2** comprova experimentalmente que o contexto interprocedural extraído pelo JavaParser e injetado no prompt mitiga de forma estatisticamente perceptível a miopia do diff, aumentando a capacidade do revisor de antecipar quebras em chamadores sem gerar falsos positivos ou alucinações.
+> A razão de vitórias é de **5 para 1 em favor de C2**. O ganho na **consciência interprocedural** (métrica primária) é estatisticamente significativo (teste t pareado, p = 0.028; Wilcoxon, p = 0.040; efeito médio, d_z = 0.53). O ganho na **nota total** não é significativo no teste bilateral (p = 0.095). Ver Seção 7.4.
 
 ---
 
@@ -327,9 +344,59 @@ A matriz completa de resultados extraída de `output/benchmark/evaluation-summar
 
 ### 7.3 Discussão das Implicações para Engenharia de Software
 
-1. **A Dimensão Chave é a Consciência Interprocedural:** Conforme previsto na hipótese univariada, as notas de detecção local (`injected_fault_detection`), acionabilidade e não-alucinação são similares entre C1 e C2, pois o modelo revisor é o mesmo (`gpt-oss:120b`). A divergência empírica decorre do salto de **0.95 para 1.35 (+42.1%)** na consciência interprocedural, onde o revisor C2 aponta os chamadores exatos impactados fora do diff.
+1. **A Dimensão Chave é a Consciência Interprocedural:** Conforme previsto na hipótese univariada, as notas de detecção local (`injected_fault_detection`), acionabilidade e não-alucinação são similares entre C1 e C2, pois o modelo revisor é o mesmo (`gpt-oss:120b`). A divergência empírica decorre do salto de **0.95 para 1.35 (+42.1%)** na consciência interprocedural, onde o revisor C2 aponta os chamadores exatos impactados fora do diff. É a única dimensão com diferença estatisticamente significativa.
 2. **Mitigação Sistêmica de Regressões Silenciosas:** Em casos como `PR-01`, `PR-06`, `PR-07`, `PR-08`, `PR-12`, `PR-13`, `PR-16`, `PR-17` e `PR-18`, o revisor C1 aprovou ou fez alertas apenas locais, enquanto o revisor C2 especificou quais métodos chamadores quebrariam, transformando um review reativo em análise preventiva.
-3. **Validade Científica do Protocolo Pointwise com LLM-as-a-Judge:** A correlação de 100% de notas 2/2 em detecção de falha contra o oráculo atesta que o juiz atuou estritamente como verificador de fatos (*fact-checker*), sem flutuações subjetivas causadas por viés de ordem ou alucinações de estilo.
+3. **Efeito Teto e Limite do Juiz:** As notas 2/2 em detecção de falha e acionabilidade nas duas condições indicam efeito teto: essas dimensões não discriminam C1 de C2 neste dataset. Notas consistentes não provam que o juiz está correto. A confiabilidade do juiz é medida contra avaliadores humanos na Seção 7.5.
+
+### 7.4 Variância e Testes de Significância (Teste t de Student Pareado)
+
+Médias isoladas não indicam se a diferença C2 − C1 é maior que a variação natural entre casos. Como cada PR é avaliado nas duas condições, as amostras são **pareadas** e o teste adequado é o **teste t de Student pareado** sobre os deltas por caso. Como as notas são ordinais (0 a 2) e há muitos empates, o **Wilcoxon signed-rank** é reportado como teste de confirmação não paramétrico.
+
+Gerado por `scripts/statistical-analysis.py` a partir dos 20 casos da Seção 7.2 (n = 20 pares, α = 0.05):
+
+| Métrica | Média C1 ± DP | Média C2 ± DP | Δ médio ± DP | t (gl = 19) | p (t, bilateral) | IC 95% de Δ | d_z | p (Wilcoxon) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Consciência Interprocedural (primária)** | 0.95 ± 0.69 | 1.35 ± 0.75 | +0.40 ± 0.75 | 2.37 | **0.028** | [+0.05, +0.75] | 0.53 | **0.040** |
+| **Explicação Causal** | 1.95 ± 0.22 | 2.00 ± 0.00 | +0.05 ± 0.22 | 1.00 | 0.330 | [−0.05, +0.15] | 0.22 | — |
+| **Detecção da Falha / Acionabilidade** | 2.00 ± 0.00 | 2.00 ± 0.00 | 0.00 ± 0.00 | — | indefinido | — | — | — |
+| **TOTAL (0–10)** | 8.80 ± 0.77 | 9.25 ± 0.91 | +0.45 ± 1.15 | 1.76 | 0.095 | [−0.09, +0.99] | 0.39 | 0.053 |
+
+**Leitura dos resultados:**
+- **Consciência interprocedural:** H0 rejeitada. O IC 95% não contém zero e o efeito é médio (d_z = 0.53). Como é o desfecho primário declarado a priori, não recebe correção para comparações múltiplas. As dimensões secundárias são corrigidas por Holm no relatório do script.
+- **Nota total:** H0 não rejeitada no teste bilateral (p = 0.095). O teste unilateral (C2 > C1) dá p = 0.048, no limite. O ganho total é diluído pelas dimensões com efeito teto, que somam variância e nenhum sinal.
+- **Variância:** o DP dos deltas (1.15 no total) é mais que o dobro da média (0.45). Os 2 casos em que C1 vence (PR-02 e PR-10, Δ = −2) pesam bastante com n = 20.
+- **Normalidade:** Shapiro-Wilk rejeita normalidade dos deltas (p < 0.05). Por isso o Wilcoxon é a referência; os dois testes concordam.
+
+**Variância entre execuções:** os resultados acima vêm de **uma única execução**. Revisor (temperatura 0.1) e juiz (temperatura 0.0) não são perfeitamente determinísticos. Para medir essa variância, repita o pipeline em diretórios separados e passe todos ao script, que promedia as notas por caso antes do teste (a unidade experimental é o PR) e reporta o DP intra-caso e em quantos casos o vencedor muda:
+
+```bash
+for r in 1 2 3; do
+  ./scripts/run-review.sh -o output/runs/run-$r
+  python3 scripts/evaluate-reviews.py --benchmark-dir output/runs/run-$r
+done
+python3 scripts/statistical-analysis.py --runs output/runs/run-1 output/runs/run-2 output/runs/run-3 --out output/runs
+```
+
+### 7.5 Confiabilidade do LLM-as-a-Judge: Validação com Avaliadores Humanos
+
+Todas as notas acima vêm do juiz Gemini 3.1 Pro. Se o juiz errar de forma sistemática, as conclusões herdam o erro. A literatura recomenda medir a concordância do juiz com humanos antes de confiar nele (*Wang et al., 2025*). O protocolo usa `scripts/human-agreement.py`:
+
+1. **Subamostra estratificada:** 10 PRs (2 por categoria), com as duas condições de cada um, totalizando 20 itens.
+2. **Avaliação cega:** a ordem dos itens é embaralhada. A condição (C1/C2) e as notas do juiz ficam ocultas. Cada ficha contém só o oráculo, o diff e os comentários, que é a mesma informação dada ao juiz.
+3. **Pelo menos 2 anotadores** com experiência em Java, aplicando a mesma rubrica (`rubric.md`) de forma independente.
+4. **Métricas:** % de concordância exata, kappa de Cohen com pesos quadráticos, ρ de Spearman, erro médio absoluto e viés (juiz − humano, positivo = juiz mais leniente). A concordância entre os dois humanos serve de teto: se κ(juiz, humano) ≈ κ(humano, humano), o juiz está dentro da variação humana.
+5. **Teste da conclusão:** compara o Δ = C2 − C1 por caso segundo o juiz e segundo os humanos. Se o sinal do Δ concordar na maior parte dos casos, a conclusão principal não depende do juiz.
+
+```bash
+python3 scripts/human-agreement.py sample --n-cases 10 --seed 7
+# entregar output/human-eval/items/, rubric.md e annotation-sheet.csv a cada anotador (NUNCA key.json)
+python3 scripts/human-agreement.py agree --annotations output/human-eval/ann-A.csv output/human-eval/ann-B.csv
+```
+
+**Critério de aceitação proposto:** κ ponderado ≥ 0.6 (concordância substancial) na consciência interprocedural, e mesmo sinal de Δ em pelo menos 80% dos PRs. Abaixo disso, as conclusões da Seção 7 devem ser tratadas como indicativas.
+
+> [!NOTE]
+> **Status:** protocolo implementado; anotação humana ainda não realizada. Atualizar esta seção com a tabela gerada em `output/human-eval/human-agreement.md`.
 
 ---
 
@@ -345,6 +412,9 @@ Todos os comandos devem ser executados na raiz do repositório:
 | **Avaliador LLM-as-a-Judge** | Executa julgamento factual pointwise com Gemini 3.1 Pro. | `./scripts/evaluate-reviews.sh -i PR-01` | `powershell -File scripts/evaluate-reviews.ps1 -Id PR-01` |
 | **Avaliador Completo** | Avalia todos os casos e gera sumário Markdown, JSON e CSV. | `./scripts/evaluate-reviews.sh` | `powershell -File scripts/evaluate-reviews.ps1` |
 | **Gerador de Patches** | Gera casos sintéticos a partir dos lotes via Ollama Cloud. | `./scripts/generate-patches.sh -l 1` | `powershell -File scripts/generate-patches.ps1 -Lote 1` |
+| **Rodadas Repetidas** | Grava revisões em outro diretório para medir variância entre execuções. | `./scripts/run-review.sh -o output/runs/run-2` | `powershell -File scripts/run-review.ps1 -OutputDir output\runs\run-2` |
+| **Análise Estatística** | Teste t pareado, Wilcoxon, IC 95%, d_z, variância (1 ou N rodadas). | `python3 scripts/statistical-analysis.py` | `python scripts/statistical-analysis.py` |
+| **Validação Humana** | Subamostra cega para anotação e concordância juiz × humanos. | `python3 scripts/human-agreement.py sample` | `python scripts/human-agreement.py sample` |
 
 ---
 
@@ -367,6 +437,8 @@ impact-review/
 │   ├── evaluate-reviews.py       # Motor central de avaliação LLM-as-a-Judge (Pointwise)
 │   ├── evaluate-reviews.sh / .ps1# Wrappers de execução da avaliação
 │   ├── validate-patches.sh / .ps1# Validador de integridade e git apply
+│   ├── statistical-analysis.py   # Teste t pareado, Wilcoxon e variância entre rodadas
+│   ├── human-agreement.py        # Subamostra cega e concordância juiz x humanos
 │   ├── generate-patches.py       # Motor de geração de mutações com auto-validação Git
 │   └── generate-patches.sh / .ps1# Gerador automatizado de patches via Ollama Cloud
 ├── output/
@@ -374,6 +446,7 @@ impact-review/
 │       ├── evaluation-summary.md  # Relatório consolidado do benchmark completo
 │       ├── evaluation-summary.json# Dados tabulares consolidados em JSON
 │       ├── evaluation-summary.csv # Matriz de notas consolidada em CSV
+│       ├── statistical-analysis.md# Testes de significância e variância
 │       └── PR-01/                # Diretório individual do caso de teste
 │           ├── diff.patch        # Patch aplicado
 │           ├── call-graph.json   # Grafo de chamadas estático do projeto
@@ -394,3 +467,7 @@ impact-review/
 1. **Wang et al. (2025)**: *Can LLMs Replace Human Evaluators? An Empirical Study of LLM-as-a-Judge in Software Engineering*. Demonstra que métodos baseados em saída (*output-based*) com LLMs de grande porte alcançam alinhamento quase humano em Engenharia de Software, comprova as falhas severas de viés posicional em comparações diretas (*pairwise*) e estabelece a superioridade de avaliações individuais (*pointwise*) ancoradas em referências factuais objetivas.
 2. **Tantithamthavorn et al. (2026)**: *RovoDev Code Reviewer: A Large-Scale Online Evaluation of LLM-based Code Review Automation at Atlassian*. Aponta que métricas léxicas convencionais (como BLEU) não capturam a utilidade real de comentários de code review, enfatiza a propensão de LLMs a alucinações vazias e estabelece a acionabilidade e a exatidão factual como requisitos indispensáveis.
 3. **Göçmen et al. (2025)**: *CHID: Context-aware Hierarchical Impact Detection*. Fundamenta o protocolo experimental de isolamento univariado (uma alteração controlada por PR) e a relevância de grafos de chamadas interprocedurais para contornar a miopia estrutural do diff.
+4. **Andrews, Briand e Labiche (2005)**: *Is Mutation an Appropriate Tool for Testing Experiments?* (ICSE 2005). Mostra que mutantes gerados sistematicamente se comportam de forma semelhante a falhas reais em experimentos de detecção, ao contrário de falhas semeadas manualmente.
+5. **Just et al. (2014)**: *Are Mutants a Valid Substitute for Real Faults in Software Testing?* (FSE 2014). Encontra correlação significativa entre detecção de mutantes e de falhas reais em 357 bugs do Defects4J.
+6. **Just, Jalali e Ernst (2014)**: *Defects4J: A Database of Existing Faults to Enable Controlled Testing Studies for Java Programs* (ISSTA 2014). Base de bugs reais que inclui o Joda-Time (projeto Time); candidata à replicação com falhas reais.
+7. **Sallou, Durieux e Panichella (2024)**: *Breaking the Silence: the Threats of Using LLMs in Software Engineering* (ICSE-NIER 2024). Discute contaminação de dados (vazamento do benchmark no treinamento) como ameaça à validade de estudos com LLMs em projetos públicos.

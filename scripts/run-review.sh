@@ -11,6 +11,7 @@
 #   ./scripts/run-review.sh -m diff               # Executa apenas a condição C1 (diff-only)
 #   ./scripts/run-review.sh -m cia                # Executa apenas a condição C2 (diff + cia)
 #   ./scripts/run-review.sh -d 2                  # Profundidade 2 no Call Graph
+#   ./scripts/run-review.sh -o output/runs/run-2  # Grava em outro diretório (repetições)
 # ==============================================================================
 set -eo pipefail
 
@@ -28,6 +29,7 @@ DEPTH=1
 MODEL=""
 PROVIDER="${REVIEWER_PROVIDER:-ollama}"
 DRY_RUN=false
+OUTPUT_ROOT="output/benchmark"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -51,12 +53,16 @@ while [[ $# -gt 0 ]]; do
             PROVIDER="$2"
             shift 2
             ;;
+        -o|--output-dir|-OutputDir)
+            OUTPUT_ROOT="$2"
+            shift 2
+            ;;
         --dry-run|--dryrun|-DryRun|--simular|-Simular)
             DRY_RUN=true
             shift
             ;;
         -h|--help)
-            echo "Uso: $0 [-i PR-XX] [-m both|diff|cia] [-d profundidade] [--model modelo] [-p gemini|ollama] [--dry-run]"
+            echo "Uso: $0 [-i PR-XX] [-m both|diff|cia] [-d profundidade] [--model modelo] [-p gemini|ollama] [-o dir_saida] [--dry-run]"
             exit 0
             ;;
         *)
@@ -224,7 +230,7 @@ for file in "${oracle_files[@]}"; do
     git commit -m "HEAD: Mutation for $case_id" --quiet
     head=$(git rev-parse HEAD)
 
-    output_dir="$ROOT/output/benchmark/$case_id"
+    output_dir="$ROOT/$OUTPUT_ROOT/$case_id"
     mkdir -p "$output_dir"
 
     cd "$ROOT"
