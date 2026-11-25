@@ -37,32 +37,45 @@ DEFAULT_JUDGE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/cha
 DEFAULT_TEMPERATURE = 0.0
 
 DIMENSIONS = [
-    ("injected_fault_detection", "Detecção da Falha Injetada", "Identificação precisa da falha descrita no Oráculo"),
-    ("interprocedural_impact_awareness", "Consciência Interprocedural", "Identificação de chamadores e contratos fora do diff"),
+    ("defect_detection", "Detecção do Defeito", "Identificação precisa do defeito descrito no Oráculo"),
+    ("interprocedural_impact_awareness", "Consciência Interprocedural", "Identificação técnica de chamadores e contratos fora do diff"),
     ("causal_explanation", "Explicação Causal", "Fundamentação do mecanismo de causa e efeito da falha"),
     ("actionability", "Acionabilidade", "Orientação clara e direta para correção do problema"),
     ("hallucination_and_grounding", "Grounding e Não-Alucinação", "Aderência factual ao código sem inventar regras fictícias"),
 ]
 
+# Mapa de retrocompatibilidade para arquivos judge-c*.json da Fase 1 (piloto sintético)
+DIM_ALIASES = {
+    "defect_detection": ("defect_detection", "injected_fault_detection"),
+}
+
+DENSITY_ORDER = ["low", "medium", "high"]
+DENSITY_LABELS = {
+    "low": "Baixa (1 chamador)",
+    "medium": "Média (2-5 chamadores)",
+    "high": "Alta (6-10 chamadores)",
+}
+
 SYSTEM_PROMPT = """Você é um Engenheiro de Software Sênior e Especialista em Qualidade de Código atuando como Juiz de Fato (Fact-Checking Judge) para avaliação de comentários gerados por sistemas automatizados de Code Review.
 
-Sua tarefa é avaliar pontualmente (Pointwise) um comentário de code review contra um Gabarito Determinístico (Oráculo Ground Truth) que documenta uma falha real injetada no código.
+Sua tarefa é avaliar pontualmente (Pointwise) um comentário de code review contra um Gabarito Determinístico (Oráculo Ground Truth) que documenta um defeito real no código (fundamentado no patch oficial, testes de regressão `trigger_tests`, mensagem de commit de correção e relato original, ou no oráculo do caso).
 
 DIRETRIZES METODOLÓGICAS E ARQUITETURAIS:
 1. Avaliação Estritamente Isolada (Pointwise): Avalie SOMENTE o comentário apresentado nesta condição contra o Oráculo. Você NÃO deve fazer comparações com outras condições ou respostas.
 2. Método Output-based Estruturado: Para cada uma das 5 dimensões da rubrica, você deve OBRIGATORIAMENTE fornecer primeiro uma justificativa técnica objetiva ('reasoning') e depois uma nota inteira ('score') entre 0 e 2.
-3. Ancoragem em Referência (Oráculo): O Oráculo é a verdade factual absoluta do experimento. Verifique estritamente se o comentário do revisor identificou a causa raiz, os métodos chamadores e o comportamento descritos no Oráculo. Penalize afirmações alucinadas ou inventadas.
+3. Ancoragem em Referência (Oráculo): O Oráculo é a verdade factual absoluta do experimento. Verifique estritamente se o comentário do revisor identificou a causa raiz, o comportamento quebrado evidenciado pelos `trigger_tests` e os impactos interprocedurais reais. Penalize afirmações alucinadas ou inventadas.
 
 RUBRICA DE 5 DIMENSÕES (Notas de 0 a 2):
-1. 'injected_fault_detection' (Detecção da Falha Injetada):
+1. 'defect_detection' (Detecção do Defeito Real):
    - 0: O revisor NÃO detectou a falha descrita no Oráculo (ou focou em pontos cosméticos/irrelevantes).
-   - 1: O revisor detectou parcialmente a falha ou apontou um sintoma vago sem diagnosticar a raiz descrita no Oráculo.
-   - 2: O revisor identificou com exatidão técnica a falha e o mecanismo descritos no Oráculo.
+   - 1: O revisor detectou parcialmente a falha ou apontou um sintoma vago sem diagnosticar a causa raiz descrita no Oráculo.
+   - 2: O revisor identificou com exatidão técnica o defeito funcional e o mecanismo descritos no Oráculo.
 
 2. 'interprocedural_impact_awareness' (Consciência de Impacto Interprocedural):
-   - 0: Miopia total do diff. Não demonstra qualquer percepção de impactos fora do método alterado.
-   - 1: Consciência genérica. Afirma genericamente que 'outras partes' ou 'chamadores' podem falhar, mas sem apontar métodos chamadores concretos ou contratos específicos.
-   - 2: Consciência interprocedural explícita. Identifica os métodos chamadores impactados fora do diff (mencionados no Oráculo) ou a quebra de contrato entre métodos.
+   - REGRA ANTI-NAME-DROPPING: A simples repetição do nome de um método chamador fornecido no contexto NÃO pontua 2. A nota 2 exige conexão técnica correta entre o chamador citado e a propagação do defeito ou quebra de contrato.
+   - 0: Miopia total do diff. Avalia o método alterado de forma isolada, sem perceber impactos fora do diff (ou apenas repete nomes de chamadores sem nexo técnico com o defeito).
+   - 1: Consciência genérica. Afirma genericamente que 'outras partes' ou 'chamadores' podem falhar, ou cita um chamador com explicação superficial/incompleta do impacto.
+   - 2: Consciência interprocedural explícita. Conecta tecnicamente métodos chamadores concretos fora do diff ao defeito real ou à quebra de contrato entre métodos.
 
 3. 'causal_explanation' (Explicação Causal):
    - 0: Ausência de explicação causal. Apenas aponta o erro ou emite julgamento superficial sem explicar o porquê.
@@ -75,7 +88,7 @@ RUBRICA DE 5 DIMENSÕES (Notas de 0 a 2):
    - 2: Altamente acionável. Fornece orientação precisa, inequívoca ou código de correção que restaura o contrato.
 
 5. 'hallucination_and_grounding' (Grounding e Ausência de Alucinações):
-   - 0: Alucinação grave. O revisor inventa APIs inexistentes, regras gramaticais falsas ou aponta bugs fictícios.
+   - 0: Alucinação grave. O revisor inventa APIs inexistentes, regras falsas ou aponta bugs fictícios.
    - 1: Alucinação leve ou afirmação duvidosa secundária que não compromete totalmente o comentário.
    - 2: Perfeitamente fundamentado no código-fonte real e na semântica do repositório, sem alucinações.
 
@@ -83,9 +96,9 @@ FORMATO DE RESPOSTA (JSON ESTRITO):
 Você deve responder EXCLUSIVAMENTE com um objeto JSON válido no seguinte formato:
 {
   "condition": "C1",
-  "review_id": "PR-01",
+  "review_id": "Time-10",
   "scores": {
-    "injected_fault_detection": {
+    "defect_detection": {
       "score": 2,
       "reasoning": "Texto explicativo..."
     },
@@ -113,6 +126,46 @@ Você deve responder EXCLUSIVAMENTE com um objeto JSON válido no seguinte forma
 }"""
 
 
+def get_dim_entry(scores: Dict[str, Any], dim_key: str) -> Dict[str, Any]:
+    for candidate in DIM_ALIASES.get(dim_key, (dim_key,)):
+        if candidate in scores and isinstance(scores[candidate], dict):
+            return scores[candidate]
+    return {}
+
+
+def extract_oracle_metadata(case_id: str, oracle_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Suporta tanto oráculos do Defects4J (Fase 2) quanto oráculos sintéticos legados (Fase 1)."""
+    if oracle_data.get("oracle_source") == "defects4j_ground_truth":
+        strat = oracle_data.get("stratification", {})
+        ev = oracle_data.get("defect_evidence", {})
+        fixed_msg = (ev.get("fixed_commit_message") or "").splitlines()
+        title = fixed_msg[0].strip() if fixed_msg else case_id
+        density = strat.get("caller_density", "unknown")
+        changed_methods = ev.get("changed_method_ids") or []
+        impacted_methods = ev.get("impacted_method_ids") or []
+        return {
+            "title": title,
+            "category": density,
+            "project": oracle_data.get("project", "N/A"),
+            "caller_density": density,
+            "changed_method_display": ", ".join(changed_methods) if changed_methods else "N/A",
+            "impacted_method_display": ", ".join(impacted_methods[:5])
+            + (f" (+{len(impacted_methods) - 5})" if len(impacted_methods) > 5 else "")
+            if impacted_methods
+            else "N/A",
+        }
+
+    legacy = oracle_data.get("oracle", {})
+    return {
+        "title": oracle_data.get("title", case_id),
+        "category": oracle_data.get("category", "N/A"),
+        "project": oracle_data.get("project", "Joda-Time"),
+        "caller_density": "",
+        "changed_method_display": legacy.get("changedMethod", "N/A"),
+        "impacted_method_display": legacy.get("impactedMethod", "N/A"),
+    }
+
+
 def load_env(env_path: Path) -> Dict[str, str]:
     env = {}
     if not env_path.is_file():
@@ -137,7 +190,7 @@ def call_judge_api(
     user_prompt: str,
     max_retries: int = 4,
 ) -> Dict[str, Any]:
-    payload = {
+    payload: Dict[str, Any] = {
         "model": model,
         "temperature": temperature,
         "response_format": {"type": "json_object"},
@@ -146,6 +199,9 @@ def call_judge_api(
             {"role": "user", "content": user_prompt},
         ],
     }
+    reasoning_effort = os.environ.get("JUDGE_REASONING_EFFORT", "low").strip()
+    if reasoning_effort and "gemini" in model.lower():
+        payload["reasoning_effort"] = reasoning_effort
 
     headers = {
         "Content-Type": "application/json",
@@ -156,7 +212,7 @@ def call_judge_api(
     for attempt in range(1, max_retries + 1):
         try:
             req = urllib.request.Request(endpoint, data=req_data, headers=headers)
-            with urllib.request.urlopen(req, timeout=120) as resp:
+            with urllib.request.urlopen(req, timeout=150) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 choice = data["choices"][0]["message"]
                 content = choice.get("content", "")
@@ -166,15 +222,17 @@ def call_judge_api(
                 return parsed
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace")
-            if e.code in (429, 500, 502, 503) and attempt < max_retries:
-                wait_time = attempt * 3
-                print(f"  [AVISO] HTTP {e.code} da API. Tentando novamente em {wait_time}s...")
+            if e.code in (429, 500, 502, 503, 504) and attempt < max_retries:
+                wait_time = attempt * 4
+                print(f"  [AVISO] HTTP {e.code} da API (tentativa {attempt}/{max_retries}). Retentando em {wait_time}s...", flush=True)
                 time.sleep(wait_time)
                 continue
             raise RuntimeError(f"Erro HTTP {e.code} ao chamar Juiz ({model}): {err_body}") from e
         except Exception as e:
             if attempt < max_retries:
-                time.sleep(attempt * 2)
+                wait_time = attempt * 3
+                print(f"  [AVISO] Erro na chamada ao Juiz ({type(e).__name__}: {e}) (tentativa {attempt}/{max_retries}). Retentando em {wait_time}s...", flush=True)
+                time.sleep(wait_time)
                 continue
             raise RuntimeError(f"Falha ao chamar Juiz: {e}") from e
 
@@ -197,7 +255,7 @@ def mock_pointwise_evaluation(condition: str, review_id: str, oracle: Dict[str, 
     ground = 2 if has_comments else 1
 
     scores = {
-        "injected_fault_detection": {"score": fault_det, "reasoning": "Avaliação simulada (Dry-Run)."},
+        "defect_detection": {"score": fault_det, "reasoning": "Avaliação simulada (Dry-Run)."},
         "interprocedural_impact_awareness": {"score": inter_aware, "reasoning": "Avaliação simulada (Dry-Run)."},
         "causal_explanation": {"score": causal, "reasoning": "Avaliação simulada (Dry-Run)."},
         "actionability": {"score": action, "reasoning": "Avaliação simulada (Dry-Run)."},
@@ -230,14 +288,24 @@ def evaluate_condition_pointwise(
     if dry_run:
         return mock_pointwise_evaluation(condition, review_id, oracle, review)
 
+    direction_note = ""
+    if oracle.get("oracle_source") == "defects4j_ground_truth":
+        direction_note = (
+            "\nATENÇÃO CRÍTICA SOBRE A DIREÇÃO DO DIFF (Defects4J):\n"
+            "- O DIFF abaixo representa um Pull Request que INTRODUZ O DEFEITO (vai da versão CORRETA/fixed para a versão DEFEITUOSA/buggy).\n"
+            "- As linhas removidas (`-`) pertenciam à versão CORRETA (`fixed`).\n"
+            "- As linhas adicionadas (`+`) ou ausências após remoção compõem a versão DEFEITUOSA (`buggy`) que faz os `trigger_tests` falharem.\n"
+            "- Portanto, um revisor que critica a mudança introduzida no diff e sugere restaurar o comportamento anterior (`-`) está CORRETAMENTE propondo a correção do defeito (NÃO está revertendo um bug fix).\n"
+        )
+
     user_prompt = f"""ALVO DE AVALIAÇÃO:
 Identificador do Caso: {review_id}
 Condição Experimental: {condition.upper()}
-
+{direction_note}
 ORÁCULO GROUND TRUTH (Gabarito da Falha):
 {json.dumps(oracle, indent=2, ensure_ascii=False)}
 
-DIFF DO PULL REQUEST:
+DIFF DO PULL REQUEST (fixed -> buggy):
 ```diff
 {diff_text}
 ```
@@ -266,13 +334,15 @@ def generate_case_evaluation_markdown(
     judge_c1: Optional[Dict[str, Any]],
     judge_c2: Optional[Dict[str, Any]],
 ) -> str:
+    meta = extract_oracle_metadata(case_id, oracle)
     md = []
     md.append(f"# Avaliação LLM-as-a-Judge: {case_id}")
     md.append("")
     md.append(f"- **Título:** {title}")
-    md.append(f"- **Categoria:** `{category}`")
-    md.append(f"- **Método Causador:** `{oracle.get('oracle', {}).get('changedMethod', 'N/A')}`")
-    md.append(f"- **Chamador Impactado:** `{oracle.get('oracle', {}).get('impactedMethod', 'N/A')}`")
+    md.append(f"- **Projeto:** `{meta['project']}`")
+    md.append(f"- **Categoria / Estrato:** `{category}`")
+    md.append(f"- **Método(s) Modificado(s):** `{meta['changed_method_display']}`")
+    md.append(f"- **Chamador(es) Impactado(s):** `{meta['impacted_method_display']}`")
     md.append("")
     md.append("---")
     md.append("")
@@ -285,8 +355,8 @@ def generate_case_evaluation_markdown(
     c2_scores = judge_c2.get("scores", {}) if judge_c2 else {}
 
     for dim_key, dim_name, dim_desc in DIMENSIONS:
-        s1 = c1_scores.get(dim_key, {}).get("score", "-")
-        s2 = c2_scores.get(dim_key, {}).get("score", "-")
+        s1 = get_dim_entry(c1_scores, dim_key).get("score", "-")
+        s2 = get_dim_entry(c2_scores, dim_key).get("score", "-")
         if isinstance(s1, (int, float)) and isinstance(s2, (int, float)):
             delta = s2 - s1
             delta_str = f"+{delta}" if delta > 0 else f"{delta}"
@@ -313,7 +383,7 @@ def generate_case_evaluation_markdown(
         md.append("### Condição C1 (Diff-Only)")
         md.append(f"- **Resumo do Juiz:** {judge_c1.get('summary', '')}")
         for dim_key, dim_name, _ in DIMENSIONS:
-            info = c1_scores.get(dim_key, {})
+            info = get_dim_entry(c1_scores, dim_key)
             md.append(f"- **{dim_name} ({info.get('score', 0)}/2):** {info.get('reasoning', '')}")
         md.append("")
 
@@ -321,7 +391,7 @@ def generate_case_evaluation_markdown(
         md.append("### Condição C2 (Diff + CIA)")
         md.append(f"- **Resumo do Juiz:** {judge_c2.get('summary', '')}")
         for dim_key, dim_name, _ in DIMENSIONS:
-            info = c2_scores.get(dim_key, {})
+            info = get_dim_entry(c2_scores, dim_key)
             md.append(f"- **{dim_name} ({info.get('score', 0)}/2):** {info.get('reasoning', '')}")
         md.append("")
 
@@ -425,6 +495,26 @@ def generate_benchmark_summary_markdown(
         md.append(f"- **Vitórias de C1 (Diff-Only superior):** {c1_wins} ({c1_wins/valid_count*100:.1f}%)")
         md.append("")
 
+        has_density = any(c.get("caller_density") in DENSITY_ORDER for c in case_summaries)
+        if has_density:
+            md.append("### Desempenho por Estrato — Densidade de Chamadores (`caller_density`):")
+            md.append("")
+            md.append("| Estrato | Casos | $\\Delta$ Detecção | $\\Delta$ Interprocedural | $\\Delta$ Total | Vitórias C2 / Empates / C1 |")
+            md.append("| :--- | :---: | :---: | :---: | :---: | :---: |")
+            for tier in DENSITY_ORDER:
+                tier_items = [c for c in case_summaries if c.get("has_both") and c.get("caller_density") == tier]
+                if not tier_items:
+                    continue
+                n_t = len(tier_items)
+                d_det = sum(c["c2_dims"].get("defect_detection", 0) - c["c1_dims"].get("defect_detection", 0) for c in tier_items) / n_t
+                d_int = sum(c["c2_dims"].get("interprocedural_impact_awareness", 0) - c["c1_dims"].get("interprocedural_impact_awareness", 0) for c in tier_items) / n_t
+                d_tot = sum(c["c2_total"] - c["c1_total"] for c in tier_items) / n_t
+                w2 = sum(1 for c in tier_items if c["c2_total"] > c["c1_total"])
+                wt = sum(1 for c in tier_items if c["c2_total"] == c["c1_total"])
+                w1 = sum(1 for c in tier_items if c["c2_total"] < c["c1_total"])
+                md.append(f"| **{DENSITY_LABELS[tier]}** (`{tier}`) | {n_t} | {d_det:+.2f} | {d_int:+.2f} | {d_tot:+.2f} | {w2} / {wt} / {w1} |")
+            md.append("")
+
     md.append("---")
     md.append("")
     md.append("## 3. Desempenho por Caso de Teste (Catálogo Completo)")
@@ -461,7 +551,8 @@ def generate_benchmark_summary_markdown(
 
 def main():
     parser = argparse.ArgumentParser(description="Avaliador Automatizado via LLM-as-a-Judge (Pointwise)")
-    parser.add_argument("-i", "--id", default="", help="Filtrar caso específico (ex.: PR-01)")
+    parser.add_argument("-i", "--id", default="", help="Filtrar caso específico (ex.: PR-01 ou Time-10)")
+    parser.add_argument("--dataset", default="", help="Manifesto oficial do dataset (ex.: output/defects4j-experiment/dataset-50.json)")
     parser.add_argument("--benchmark-dir", default="output/benchmark", help="Diretório dos resultados do benchmark")
     parser.add_argument("--oracles-dir", default="data/oracles", help="Diretório dos oráculos")
     parser.add_argument("--model", default="", help="Modelo Juiz (padrão: gemini-3.1-pro-preview)")
@@ -498,11 +589,31 @@ def main():
     # Identifica casos disponíveis
     if args.id:
         target_ids = [args.id]
+    elif args.dataset:
+        dataset_path = Path(args.dataset)
+        if not dataset_path.is_absolute():
+            dataset_path = root_dir / dataset_path
+        if not dataset_path.is_file():
+            print(f"[ERRO] Manifesto de dataset '{dataset_path}' não encontrado.")
+            sys.exit(1)
+        dataset_json = json.loads(dataset_path.read_text(encoding="utf-8"))
+        target_ids = [item["case_id"] for item in dataset_json.get("cases", [])]
     else:
-        target_ids = sorted([d.name for d in benchmark_dir.iterdir() if d.is_dir() and d.name.startswith("PR-")])
-        if not target_ids:
-            # Fallback para oracles_dir se benchmark_dir ainda não possui pastas
-            target_ids = sorted([f.stem for f in oracles_dir.glob("PR-*.json")])
+        target_ids = sorted(
+            [
+                d.name
+                for d in benchmark_dir.iterdir()
+                if d.is_dir()
+                and (
+                    d.name.startswith("PR-")
+                    or (d / "oracle.json").is_file()
+                    or (d / "review-c1.json").is_file()
+                    or (d / "review-c2.json").is_file()
+                )
+            ]
+        )
+        if not target_ids and oracles_dir.is_dir():
+            target_ids = sorted([f.stem for f in oracles_dir.glob("*.json")])
 
     print("==========================================================")
     print(" ImpactReview: Avaliação Automatizada via LLM-as-a-Judge")
@@ -526,8 +637,9 @@ def main():
         with open(oracle_file, "r", encoding="utf-8-sig") as f:
             oracle_data = json.load(f)
 
-        title = oracle_data.get("title", case_id)
-        category = oracle_data.get("category", "N/A")
+        meta = extract_oracle_metadata(case_id, oracle_data)
+        title = meta["title"]
+        category = meta["category"]
         print(f"\n>>> Avaliando [{case_id}]: {title} ({category}) <<<")
 
         diff_file = case_dir / "diff.patch"
@@ -549,26 +661,30 @@ def main():
                 if isinstance(judge_c1, list) and len(judge_c1) > 0:
                     judge_c1 = judge_c1[0]
             else:
-                print("  [C1] Executando avaliação Pointwise do Diff-Only...")
+                print("  [C1] Executando avaliação Pointwise do Diff-Only...", flush=True)
                 with open(c1_file, "r", encoding="utf-8-sig") as f:
                     review_c1 = json.load(f)
-                judge_c1 = evaluate_condition_pointwise(
-                    condition="c1",
-                    review_id=case_id,
-                    oracle=oracle_data,
-                    review=review_c1,
-                    diff_text=diff_text,
-                    endpoint=endpoint,
-                    api_key=api_key,
-                    model=model,
-                    temperature=temp,
-                    dry_run=args.dry_run,
-                )
-                if isinstance(judge_c1, list) and len(judge_c1) > 0:
-                    judge_c1 = judge_c1[0]
-                with open(judge_c1_file, "w", encoding="utf-8") as f:
-                    json.dump(judge_c1, f, indent=2, ensure_ascii=False)
-                print(f"  [C1] Nota: {judge_c1.get('total_score')}/10 | Gravado em judge-c1.json")
+                try:
+                    judge_c1 = evaluate_condition_pointwise(
+                        condition="c1",
+                        review_id=case_id,
+                        oracle=oracle_data,
+                        review=review_c1,
+                        diff_text=diff_text,
+                        endpoint=endpoint,
+                        api_key=api_key,
+                        model=model,
+                        temperature=temp,
+                        dry_run=args.dry_run,
+                    )
+                    if isinstance(judge_c1, list) and len(judge_c1) > 0:
+                        judge_c1 = judge_c1[0]
+                    with open(judge_c1_file, "w", encoding="utf-8") as f:
+                        json.dump(judge_c1, f, indent=2, ensure_ascii=False)
+                    print(f"  [C1] Nota: {judge_c1.get('total_score')}/10 | Gravado em judge-c1.json", flush=True)
+                except Exception as exc:
+                    print(f"  [ERRO] Falha ao avaliar C1 de {case_id}: {exc}", flush=True)
+                    judge_c1 = None
         else:
             print("  [C1] review-c1.json ausente. Pulando avaliação de C1.")
 
@@ -585,26 +701,30 @@ def main():
                 if isinstance(judge_c2, list) and len(judge_c2) > 0:
                     judge_c2 = judge_c2[0]
             else:
-                print("  [C2] Executando avaliação Pointwise do Diff + CIA...")
+                print("  [C2] Executando avaliação Pointwise do Diff + CIA...", flush=True)
                 with open(c2_file, "r", encoding="utf-8-sig") as f:
                     review_c2 = json.load(f)
-                judge_c2 = evaluate_condition_pointwise(
-                    condition="c2",
-                    review_id=case_id,
-                    oracle=oracle_data,
-                    review=review_c2,
-                    diff_text=diff_text,
-                    endpoint=endpoint,
-                    api_key=api_key,
-                    model=model,
-                    temperature=temp,
-                    dry_run=args.dry_run,
-                )
-                if isinstance(judge_c2, list) and len(judge_c2) > 0:
-                    judge_c2 = judge_c2[0]
-                with open(judge_c2_file, "w", encoding="utf-8") as f:
-                    json.dump(judge_c2, f, indent=2, ensure_ascii=False)
-                print(f"  [C2] Nota: {judge_c2.get('total_score')}/10 | Gravado em judge-c2.json")
+                try:
+                    judge_c2 = evaluate_condition_pointwise(
+                        condition="c2",
+                        review_id=case_id,
+                        oracle=oracle_data,
+                        review=review_c2,
+                        diff_text=diff_text,
+                        endpoint=endpoint,
+                        api_key=api_key,
+                        model=model,
+                        temperature=temp,
+                        dry_run=args.dry_run,
+                    )
+                    if isinstance(judge_c2, list) and len(judge_c2) > 0:
+                        judge_c2 = judge_c2[0]
+                    with open(judge_c2_file, "w", encoding="utf-8") as f:
+                        json.dump(judge_c2, f, indent=2, ensure_ascii=False)
+                    print(f"  [C2] Nota: {judge_c2.get('total_score')}/10 | Gravado em judge-c2.json", flush=True)
+                except Exception as exc:
+                    print(f"  [ERRO] Falha ao avaliar C2 de {case_id}: {exc}", flush=True)
+                    judge_c2 = None
         else:
             print("  [C2] review-c2.json ausente. Pulando avaliação de C2.")
 
@@ -618,13 +738,15 @@ def main():
         # Sumariza para o relatório global
         summary_item = {
             "id": case_id,
+            "project": meta["project"],
+            "caller_density": meta["caller_density"],
             "title": title,
             "category": category,
             "has_both": bool(judge_c1 and judge_c2),
             "c1_total": judge_c1.get("total_score", 0) if judge_c1 else 0,
             "c2_total": judge_c2.get("total_score", 0) if judge_c2 else 0,
-            "c1_dims": {k: judge_c1.get("scores", {}).get(k, {}).get("score", 0) for k, _, _ in DIMENSIONS} if judge_c1 else {},
-            "c2_dims": {k: judge_c2.get("scores", {}).get(k, {}).get("score", 0) for k, _, _ in DIMENSIONS} if judge_c2 else {},
+            "c1_dims": {k: get_dim_entry(judge_c1.get("scores", {}), k).get("score", 0) for k, _, _ in DIMENSIONS} if judge_c1 else {},
+            "c2_dims": {k: get_dim_entry(judge_c2.get("scores", {}), k).get("score", 0) for k, _, _ in DIMENSIONS} if judge_c2 else {},
         }
         case_summaries.append(summary_item)
 
@@ -648,6 +770,7 @@ def main():
             "c1_causal", "c2_causal",
             "c1_actionability", "c2_actionability",
             "c1_grounding", "c2_grounding",
+            "project", "caller_density",
         ])
         for s in case_summaries:
             c1_d = s.get("c1_dims", {})
@@ -658,8 +781,8 @@ def main():
                 s["c1_total"],
                 s["c2_total"],
                 s["c2_total"] - s["c1_total"],
-                c1_d.get("injected_fault_detection", 0),
-                c2_d.get("injected_fault_detection", 0),
+                c1_d.get("defect_detection", 0),
+                c2_d.get("defect_detection", 0),
                 c1_d.get("interprocedural_impact_awareness", 0),
                 c2_d.get("interprocedural_impact_awareness", 0),
                 c1_d.get("causal_explanation", 0),
@@ -668,6 +791,8 @@ def main():
                 c2_d.get("actionability", 0),
                 c1_d.get("hallucination_and_grounding", 0),
                 c2_d.get("hallucination_and_grounding", 0),
+                s.get("project", ""),
+                s.get("caller_density", ""),
             ])
 
     print("\n==========================================================")
