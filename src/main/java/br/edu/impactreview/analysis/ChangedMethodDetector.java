@@ -90,7 +90,12 @@ public final class ChangedMethodDetector {
 
     private boolean intersects(CallableDeclaration<?> declaration, ChangedLine changedLine) {
         return declaration.getRange()
-                .map(range -> range.begin.line <= changedLine.endLine() && changedLine.startLine() <= range.end.line)
+                .map(range -> {
+                    if (changedLine.isDeletion()) {
+                        return changedLine.startLine() >= range.begin.line && changedLine.endLine() <= range.end.line;
+                    }
+                    return range.begin.line <= changedLine.endLine() && changedLine.startLine() <= range.end.line;
+                })
                 .orElse(false);
     }
 

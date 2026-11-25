@@ -13,11 +13,12 @@ public final class DiffParser {
         boolean include = false;
         boolean inHunk = false;
         int newLine = 1;
-        int[] range = {-1, -1};
+        int[] additionRange = {-1, -1};
+        boolean pendingDeletion = false;
 
         for (String raw : patch.split("\\R", -1)) {
             if (raw.startsWith("diff --git ")) {
-                flush(collected, currentFile, include, range);
+                pendingDeletion = flush(collected, currentFile, include, additionRange, pendingDeletion, newLine);
                 currentFile = null;
                 include = false;
                 inHunk = false;
@@ -38,7 +39,7 @@ public final class DiffParser {
                 continue;
             }
             if (raw.startsWith("@@")) {
-                flush(collected, currentFile, include, range);
+                pendingDeletion = flush(collected, currentFile, include, additionRange, pendingDeletion, newLine);
                 inHunk = include;
                 newLine = newStart(raw);
                 continue;
@@ -50,22 +51,26 @@ public final class DiffParser {
                 continue;
             }
             if (raw.startsWith("+")) {
-                if (range[0] < 0) {
-                    range[0] = newLine;
+                pendingDeletion = false;
+                if (additionRange[0] < 0) {
+                    additionRange[0] = newLine;
                 }
-                range[1] = newLine;
+                additionRange[1] = newLine;
                 newLine++;
                 continue;
             }
             if (raw.startsWith("-")) {
+                if (additionRange[0] < 0) {
+                    pendingDeletion = true;
+                }
                 continue;
             }
             if (raw.startsWith(" ")) {
-                flush(collected, currentFile, include, range);
+                pendingDeletion = flush(collected, currentFile, include, additionRange, pendingDeletion, newLine);
                 newLine++;
             }
         }
-        flush(collected, currentFile, include, range);
+        flush(collected, currentFile, include, additionRange, pendingDeletion, newLine);
         return merge(collected);
     }
 
@@ -119,12 +124,26 @@ public final class DiffParser {
         return value.replace('\\', '/');
     }
 
-    private void flush(List<ChangedLine> collected, String file, boolean include, int[] range) {
-        if (include && file != null && range[0] > 0 && range[1] >= range[0]) {
-            collected.add(new ChangedLine(file, range[0], range[1]));
+    private boolean flush(
+            List<ChangedLine> collected,
+            String file,
+            boolean include,
+            int[] additionRange,
+            boolean pendingDeletion,
+            int newLine
+    ) {
+        if (include && file != null) {
+            if (additionRange[0] > 0 && additionRange[1] >= additionRange[0]) {
+                collected.add(new ChangedLine(file, additionRange[0], additionRange[1], ChangedLine.Kind.ADDITION));
+            } else if (pendingDeletion) {
+                int beforeLine = Math.max(0, newLine - 1);
+                int afterLine = Math.max(1, newLine);
+                collected.add(new ChangedLine(file, beforeLine, afterLine, ChangedLine.Kind.DELETION));
+            }
         }
-        range[0] = -1;
-        range[1] = -1;
+        additionRange[0] = -1;
+        additionRange[1] = -1;
+        return false;
     }
 
     private List<ChangedLine> merge(List<ChangedLine> ranges) {
@@ -135,11 +154,18 @@ public final class DiffParser {
         ChangedLine current = ranges.get(0);
         for (int index = 1; index < ranges.size(); index++) {
             ChangedLine next = ranges.get(index);
-            if (current.filePath().equals(next.filePath()) && next.startLine() <= current.endLine() + 1) {
+            boolean sameFileAndKind = current.filePath().equals(next.filePath()) && current.kind() == next.kind();
+            if (sameFileAndKind && !current.isDeletion() && next.startLine() <= current.endLine() + 1) {
                 current = new ChangedLine(
                         current.filePath(),
                         current.startLine(),
-                        Math.max(current.endLine(), next.endLine()));
+                        Math.max(current.endLine(), next.endLine()),
+                        ChangedLine.Kind.ADDITION);
+            } else if (sameFileAndKind
+                    && current.isDeletion()
+                    && current.startLine() == next.startLine()
+                    && current.endLine() == next.endLine()) {
+                continue;
             } else {
                 merged.add(current);
                 current = next;
