@@ -31,10 +31,36 @@ class ChangedMethodDetectorTest {
 
         assertEquals(1, changed.size());
         ChangedMethod method = changed.get(0);
-        assertEquals("com.example.ShippingService#calculateFee(2)", method.id().stableId());
+        assertEquals("com.example.ShippingService#calculateFee(double,double)", method.id().stableId());
         assertEquals("src/main/java/com/example/ShippingService.java", method.filePath());
         assertTrue(method.sourceCode().contains("calculateFee"));
         assertTrue(method.beginLine() <= returnLine && method.endLine() >= returnLine);
+    }
+
+    @Test
+    void identifiesOnlyTheModifiedOverloadWhenTwoOverloadsHaveSameArity() {
+        String source = """
+                package com.example;
+
+                public class Formatter {
+                    public String format(int value) {
+                        return Integer.toString(value);
+                    }
+
+                    public String format(String value) {
+                        return value.trim();
+                    }
+                }
+                """;
+        int trimLine = lineContaining(source, "trim");
+
+        List<ChangedMethod> changed = new ChangedMethodDetector().detect(
+                List.of(new ChangedLine("src/main/java/com/example/Formatter.java", trimLine, trimLine)),
+                path -> source,
+                new JavaParser());
+
+        assertEquals(1, changed.size());
+        assertEquals("com.example.Formatter#format(java.lang.String)", changed.get(0).id().stableId());
     }
 
     @Test
@@ -60,7 +86,7 @@ class ChangedMethodDetectorTest {
                 new JavaParser());
 
         assertEquals(1, changed.size());
-        assertEquals("com.example.Outer.Inner#inner(0)", changed.get(0).id().stableId());
+        assertEquals("com.example.Outer.Inner#inner()", changed.get(0).id().stableId());
     }
 
     @Test

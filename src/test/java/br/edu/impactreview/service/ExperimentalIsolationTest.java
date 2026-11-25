@@ -70,8 +70,8 @@ class ExperimentalIsolationTest {
         assertTrue(promptC2.contains("CALLS"));
         assertTrue(diff.contains("ShippingService"));
         assertFalse(diff.contains("CheckoutService"));
-        assertTrue(changed.contains("com.example.ShippingService#calculateFee(2)"));
-        assertTrue(impacted.contains("com.example.CheckoutService#calculateOrderTotal(3)"));
+        assertTrue(changed.contains("com.example.ShippingService#calculateFee(double,double)"));
+        assertTrue(impacted.contains("com.example.CheckoutService#calculateOrderTotal(double,double,double)"));
         assertTrue(report.contains("calculateOrderTotal()"));
         assertTrue(report.contains("calculateFee()"));
         assertTrue(report.contains("does not decide whether C2 is better than C1"));

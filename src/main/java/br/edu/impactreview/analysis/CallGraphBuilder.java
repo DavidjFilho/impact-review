@@ -73,24 +73,45 @@ public final class CallGraphBuilder {
             graph.addCall(caller, resolvedId, ResolutionKind.RESOLVED);
             return true;
         }
-        List<MethodInfo> candidates = index.find(resolved.getName(), resolved.getNumberOfParams());
-        List<MethodInfo> sameType = candidates.stream()
+        List<MethodInfo> sameType = index.find(resolvedId.methodName(), resolvedId.parameterCount()).stream()
                 .filter(info -> info.id().typeName().equals(resolvedId.typeName()))
                 .toList();
         if (sameType.size() == 1) {
             graph.addCall(caller, sameType.get(0).id(), ResolutionKind.RESOLVED);
             return true;
         }
-        if (candidates.size() == 1) {
-            graph.addCall(caller, candidates.get(0).id(), ResolutionKind.HEURISTIC);
+        if (sameType.size() > 1) {
+            List<MethodInfo> simpleMatches = sameType.stream()
+                    .filter(info -> sameSimpleParameterTypes(info.id(), resolvedId))
+                    .toList();
+            if (simpleMatches.size() == 1) {
+                graph.addCall(caller, simpleMatches.get(0).id(), ResolutionKind.RESOLVED);
+                return true;
+            }
             log.warn(
-                    "Heuristic resolution after type mismatch: {} calls {}({})",
+                    "Resolved call {} in {} matched {} overloads in {} without an exact signature match",
+                    resolvedId,
                     caller,
-                    resolved.getName(),
-                    resolved.getNumberOfParams());
-            return true;
+                    sameType.size(),
+                    resolvedId.typeName());
         }
         return false;
+    }
+
+    private boolean sameSimpleParameterTypes(MethodId left, MethodId right) {
+        List<String> leftParams = left.parameterTypes();
+        List<String> rightParams = right.parameterTypes();
+        if (leftParams.size() != rightParams.size()) {
+            return false;
+        }
+        for (int index = 0; index < leftParams.size(); index++) {
+            String leftSimple = MethodIdentifiers.simpleTypeName(leftParams.get(index));
+            String rightSimple = MethodIdentifiers.simpleTypeName(rightParams.get(index));
+            if (!leftSimple.equals(rightSimple)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void linkHeuristic(CallGraph graph, MethodIndex index, MethodId caller, MethodCallExpr call) {
@@ -99,7 +120,7 @@ public final class CallGraphBuilder {
         List<MethodInfo> matches = index.find(name, arity);
         if (matches.size() == 1) {
             graph.addCall(caller, matches.get(0).id(), ResolutionKind.HEURISTIC);
-            log.warn("Heuristic resolution: {} calls {}({})", caller, name, arity);
+            log.warn("Heuristic resolution: {} calls {}", caller, matches.get(0).id().stableId());
             return;
         }
         if (matches.size() > 1) {

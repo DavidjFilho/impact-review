@@ -1,6 +1,8 @@
 package br.edu.impactreview.model;
 
-public record MethodId(String typeName, String methodName, int parameterCount) {
+import java.util.List;
+
+public record MethodId(String typeName, String methodName, List<String> parameterTypes) {
     public MethodId {
         if (typeName == null || typeName.isBlank()) {
             throw new IllegalArgumentException("typeName is required");
@@ -8,13 +10,24 @@ public record MethodId(String typeName, String methodName, int parameterCount) {
         if (methodName == null || methodName.isBlank()) {
             throw new IllegalArgumentException("methodName is required");
         }
-        if (parameterCount < 0) {
-            throw new IllegalArgumentException("parameterCount must be >= 0");
+        if (parameterTypes == null) {
+            parameterTypes = List.of();
+        } else {
+            for (String parameterType : parameterTypes) {
+                if (parameterType == null || parameterType.isBlank()) {
+                    throw new IllegalArgumentException("parameterTypes must not contain null or blank entries");
+                }
+            }
+            parameterTypes = List.copyOf(parameterTypes);
         }
     }
 
+    public int parameterCount() {
+        return parameterTypes.size();
+    }
+
     public String stableId() {
-        return typeName + "#" + methodName + "(" + parameterCount + ")";
+        return typeName + "#" + methodName + "(" + String.join(",", parameterTypes) + ")";
     }
 
     @Override

@@ -14,8 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ImpactContextExtractorTest {
     @Test
     void rendersCallerSourceWithoutTheRestOfTheFile() {
-        MethodId fee = new MethodId("com.example.ShippingService", "calculateFee", 2);
-        MethodId total = new MethodId("com.example.CheckoutService", "calculateOrderTotal", 3);
+        MethodId fee = new MethodId("com.example.ShippingService", "calculateFee", List.of("double", "double"));
+        MethodId total = new MethodId(
+                "com.example.CheckoutService",
+                "calculateOrderTotal",
+                List.of("double", "double", "double"));
         CallGraph graph = new CallGraph();
         graph.addCall(total, fee, ResolutionKind.RESOLVED);
 
@@ -31,8 +34,8 @@ class ImpactContextExtractorTest {
         String context = new ImpactContextExtractor().extract(List.of(changed), List.of(impacted), graph);
 
         assertTrue(context.contains("STRUCTURAL IMPACT CONTEXT"));
-        assertTrue(context.contains("com.example.ShippingService#calculateFee(2)"));
-        assertTrue(context.contains("com.example.CheckoutService#calculateOrderTotal(3)"));
+        assertTrue(context.contains("com.example.ShippingService#calculateFee(double,double)"));
+        assertTrue(context.contains("com.example.CheckoutService#calculateOrderTotal(double,double,double)"));
         assertTrue(context.contains("CheckoutService.calculateOrderTotal()"));
         assertTrue(context.contains("CALLS"));
         assertTrue(context.contains("ShippingService.calculateFee()"));

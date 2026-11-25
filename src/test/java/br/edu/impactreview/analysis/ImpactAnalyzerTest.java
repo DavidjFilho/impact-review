@@ -14,8 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImpactAnalyzerTest {
-    private final MethodId fee = new MethodId("com.example.ShippingService", "calculateFee", 2);
-    private final MethodId total = new MethodId("com.example.CheckoutService", "calculateOrderTotal", 3);
+    private final MethodId fee = new MethodId("com.example.ShippingService", "calculateFee", List.of("double", "double"));
+    private final MethodId total = new MethodId(
+            "com.example.CheckoutService",
+            "calculateOrderTotal",
+            List.of("double", "double", "double"));
 
     @Test
     void directCallerOfChangedMethodIsImpacted() {
@@ -53,7 +56,7 @@ class ImpactAnalyzerTest {
 
     @Test
     void depthTwoIncludesCallersOfCallers() {
-        MethodId main = new MethodId("com.example.Main", "main", 1);
+        MethodId main = new MethodId("com.example.Main", "main", List.of("java.lang.String[]"));
         CallGraph graph = new CallGraph();
         graph.addCall(total, fee, ResolutionKind.RESOLVED);
         graph.addCall(main, total, ResolutionKind.RESOLVED);
@@ -90,7 +93,7 @@ class ImpactAnalyzerTest {
         index.add(info(fee));
         List<MethodId> callers = new ArrayList<>();
         for (int number = 0; number < 12; number++) {
-            MethodId caller = new MethodId("com.example.Caller" + number, "run", 0);
+            MethodId caller = new MethodId("com.example.Caller" + number, "run", List.of());
             callers.add(caller);
             index.add(info(caller));
             graph.addCall(caller, fee, ResolutionKind.RESOLVED);
