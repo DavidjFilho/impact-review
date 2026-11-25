@@ -1,6 +1,12 @@
-# ImpactReview: Guia Metodológico, Dataset e Benchmark Experimental
+# ImpactReview: Guia Metodológico, Protocolo Avaliacional e Ameaças à Validade
 
-Este documento apresenta a visão geral completa do projeto **ImpactReview**, detalhando seus fundamentos científicos, a construção do dataset de 20 Pull Requests sintéticos via **Ollama Cloud**, a validação estática e estrutural, a execução das revisões comparativas (C1 vs C2) com modelos de código via **Ollama (Qwen2.5-Coder)** e a etapa de verificação factual automatizada via **LLM-as-a-Judge** utilizando o **Google Gemini 3.1 Pro**.
+Este documento apresenta os fundamentos científicos, o protocolo experimental (C1 vs. C2), a rubrica de avaliação via **LLM-as-a-Judge** e a análise de **Ameaças à Validade (*Threats to Validity*)** do projeto **ImpactReview**.
+
+> [!IMPORTANT]
+> **Evolução Metodológica do Dataset (Fase 1 → Fase 2):**
+> - **Fase 1 — Estudo Piloto (20 PRs sintéticos no Joda-Time):** documentada nas Seções 2–5 e 7 como registro histórico. O piloto evidenciou falhas excessivamente simples e forte efeito teto em detecção e acionabilidade (`2.00 / 2.00` em C1 e C2), motivando a transição para falhas reais.
+> - **Fase 2 — Direcionamento Atual (Defeitos Reais do Defects4J):** substitui os patches sintéticos por bugs reais catalogados no benchmark **Defects4J** (*Just, Jalali & Ernst, 2014*), sem geração de mutações ou oráculos artificiais por LLM. O setup, a automação (`prepare-defects4j.py`, `validate-defects4j.py`) e o diagnóstico estrutural dos 26 bugs ativos de `Time` estão detalhados em [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md).
+> - O detalhamento técnico do analisador estático de impacto está em [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md).
 
 ---
 
@@ -57,9 +63,9 @@ flowchart TD
 
 ---
 
-## 2. Por que um Dataset Sintético? Justificativa e Ameaças à Validade
+## 2. Fase 1 (Estudo Piloto): Dataset Sintético e Motivação da Migração para o Defects4J
 
-O dataset é composto por Pull Requests **sintéticos**: falhas injetadas propositalmente no Joda-Time, cada uma acompanhada de um **Oráculo Determinístico (`oracle.json`)**. A escolha não é de conveniência. Ela decorre de quatro requisitos que o experimento C1 vs C2 impõe e que PRs reais minerados do GitHub não satisfazem ao mesmo tempo.
+Na **Fase 1 (piloto)**, o dataset foi composto por 20 Pull Requests **sintéticos**: falhas injetadas propositalmente no Joda-Time, cada uma acompanhada de um **Oráculo Determinístico (`oracle.json`)**. Essa escolha inicial buscou atender simultaneamente quatro requisitos experimentais; porém, os resultados empíricos da Fase 1 (Seção 7) mostraram efeito teto em detecção (`2.00/2.00`) e acionabilidade (`2.00/2.00`) devido à simplicidade das mutações, motivando a migração para falhas reais do **Defects4J** na **Fase 2** (ver [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md) e Seção 8).
 
 ### 2.1 Requisitos do experimento e por que PRs reais não os atendem
 
@@ -189,10 +195,19 @@ A avaliação com **LLM-as-a-judge** no **ImpactReview** é conduzida como uma e
 
 ### 6.2 Detalhamento Metodológico das 5 Dimensões da Rubrica
 
-A rubrica foi estruturada para converter os princípios teóricos em medições quantitativas (escala de 0 a 2 pontos por dimensão, totalizando de 0 a 10 pontos por condição). A seguir, detalha-se o que cada dimensão avalia, sua fundamentação na literatura recente e seus critérios objetivos de pontuação:
+A rubrica operacional de 5 dimensões (escala ordinal de `0` a `2` por dimensão, totalizando `0` a `10` pontos por condição) **não é importada como fórmula fechada de um único artigo**; ela **sintetiza e operacionaliza os requisitos empíricos convergentes dos três estudos-base do projeto**:
 
-#### 1. Detecção da Falha Injetada (`injected_fault_detection`)
-- **O que avalia:** Verifica se o comentário do revisor identificou com exatidão semântica a mutação injetada em relação aos critérios do `oracle.json`.
+- **Wang et al. (2025):** protocolo *pointwise*, saída estruturada (*output-based*) e ancoragem factual em referência objetiva (Oráculo).
+- **Göçmen et al. (2025):** mitigação da miopia do diff por meio da consciência de impacto interprocedural em chamadores fora do diff.
+- **Tantithamthavorn et al. (2026):** critérios de utilidade prática de comentários de code review automatizado em ambiente industrial (exatidão factual, explicação causal, acionabilidade e ausência de alucinações), alinhados à literatura clássica de revisão de código (*Bosu et al., 2015*).
+
+> [!IMPORTANT]
+> **Desfechos primários vs. escore agregado:** na análise estatística, a **Dimensão 1 (`defect_detection`)** e a **Dimensão 2 (`interprocedural_impact_awareness`)** são reportadas como **métricas primárias independentes**, enquanto a soma `0–10` é reportada apenas como visão agregada secundária. Isso evita que efeitos de teto ou ganhos isolados em uma única dimensão distorçam a interpretação dos resultados.
+
+A seguir, detalha-se o que cada dimensão avalia, sua fundamentação na literatura e seus critérios objetivos de pontuação:
+
+#### 1. Detecção do Defeito Real (`defect_detection`; na Fase 1: `injected_fault_detection`)
+- **O que avalia:** Verifica se o comentário do revisor identificou com exatidão semântica o defeito documentado no Oráculo (na Fase 2, fundamentado no patch oficial, nos `trigger_tests` e no relato original do Defects4J; na Fase 1, na mutação descrita em `oracle.json`).
 - **Fundamentação Científica:** *Wang et al. (2025)* e *Tantithamthavorn et al. (2026)*. Modelos de linguagem sem âncora de referência tendem a premiar respostas prolixas ou focadas em estilo de código. O Oráculo atua como gabarito estrito (*fact-checking*), garantindo que apenas a identificação do defeito funcional real seja pontuada.
 - **Critérios de Pontuação:**
   - `0 pts`: Não identifica a falha; aprova a mudança incorreta ou aponta problemas estéticos secundários irrelevantes.
@@ -200,12 +215,13 @@ A rubrica foi estruturada para converter os princípios teóricos em medições 
   - `2 pts`: Diagnostica precisamente a quebra funcional ou a violação de contrato conforme documentado no oráculo.
 
 #### 2. Consciência de Impacto Interprocedural (`interprocedural_impact_awareness`)
-- **O que avalia:** Mede se o comentário percebeu as consequências da mudança **fora das linhas modificadas no diff**, mencionando métodos chamadores, quebras de fluxo downstream ou invariantes de outras classes. **Esta é a métrica primária que avalia o impacto do contexto CIA.**
-- **Fundamentação Científica:** *Göçmen et al. (2025)* e *Tantithamthavorn et al. (2026)*. A chamada "Miopia do Diff" (*diff myopia*) é a principal causa de revisões incorretas por LLMs: o modelo assume que a alteração faz sentido isoladamente, mas falha em notar que os chamadores dependem do contrato antigo. Esta dimensão quantifica exatamente o ganho proporcionado pelo grafo de chamadas estático do JavaParser.
+- **O que avalia:** Mede se o comentário percebeu as consequências da mudança **fora das linhas modificadas no diff**, relacionando métodos chamadores, quebras de fluxo downstream ou invariantes de outras classes à falha real. **Esta é a métrica direta do efeito do contexto CIA.**
+- **Fundamentação Científica:** *Göçmen et al. (2025)* e *Tantithamthavorn et al. (2026)*. A chamada "Miopia do Diff" (*diff myopia*) leva o revisor a avaliar a alteração isoladamente, ignorando contratos assumidos pelos chamadores.
+- **Regra anti-*name-dropping*:** na condição C2, a simples repetição do nome de um chamador presente no prompt **não** garante nota `2`. A pontuação máxima exige conexão técnica correta entre o chamador citado e o mecanismo do defeito/contrato violado; citações irrelevantes ou inventadas não pontuam e podem penalizar a Dimensão 5 (`hallucination_and_grounding`).
 - **Critérios de Pontuação:**
-  - `0 pts`: Miopia total do diff. Avalia o método modificado de forma isolada, ignorando o impacto sistêmico nos chamadores.
+  - `0 pts`: Miopia total do diff. Avalia o método modificado de forma isolada, ignorando o impacto sistêmico nos chamadores (ou apenas repete nomes de chamadores sem nexo técnico com o defeito).
   - `1 pt`: Alerta genérico de que "outros métodos que chamam esta função podem quebrar", sem identificar chamadores específicos ou contratos reais.
-  - `2 pts`: Cita explicitamente métodos chamadores impactados documentados no oráculo e demonstra como a falha se propaga interproceduralmente.
+  - `2 pts`: Cita explicitamente métodos chamadores impactados relevantes ao defeito e demonstra tecnicamente como a falha se propaga interproceduralmente.
 
 #### 3. Explicação Causal (`causal_explanation`)
 - **O que avalia:** Avalia o rigor e a profundidade da cadeia de causa e efeito apresentada pelo revisor (por que a falha ocorre, fluxo de dados incorreto, truncamentos numéricos, violações lógicas).
@@ -217,7 +233,7 @@ A rubrica foi estruturada para converter os princípios teóricos em medições 
 
 #### 4. Acionabilidade (`actionability`)
 - **O que avalia:** Mede se o comentário fornece orientações claras, práticas e diretamente implementáveis para que o engenheiro corrija o código de forma segura.
-- **Fundamentação Científica:** *Tantithamthavorn et al. (2026)*. Na avaliação em larga escala da Atlassian, a acionabilidade foi o fator mais determinante para que um comentário automatizado gerasse uma ação corretiva efetiva pelo desenvolvedor em vez de ser ignorado.
+- **Fundamentação Científica:** *Tantithamthavorn et al. (2026)* e *Bosu et al. (2015)*. Na avaliação em larga escala da Atlassian, a acionabilidade foi fator determinante para que um comentário automatizado gerasse ação corretiva efetiva pelo desenvolvedor em vez de ser ignorado.
 - **Critérios de Pontuação:**
   - `0 pts`: Crítica puramente negativa sem propor nenhuma alternativa ou caminho de solução.
   - `1 pt`: Sugestão vaga ("adicione uma validação", "trate as unidades"), exigindo que o desenvolvedor deduza a solução sozinho.
@@ -227,17 +243,17 @@ A rubrica foi estruturada para converter os princípios teóricos em medições 
 - **O que avalia:** Penaliza alucinações, invenções de métodos ou classes inexistentes e falsos positivos gerados pelo modelo revisor.
 - **Fundamentação Científica:** *Wang et al. (2025)* e *Tantithamthavorn et al. (2026)*. LLMs frequentemente alucinam bibliotecas inexistentes ou regras sintáticas falsas, minando a confiança das equipes de engenharia. O juiz atua verificando estritamente se as afirmações são verdadeiras no repositório real.
 - **Critérios de Pontuação:**
-  - `0 pts`: Alucinação grave (inventa métodos inexistentes no Joda-Time, inventa contratos falsos ou gera falsos positivos graves).
+  - `0 pts`: Alucinação grave (inventa métodos inexistentes no repositório, inventa contratos falsos ou gera falsos positivos graves).
   - `1 pt`: Especulação técnica menor ou desvio leve de interpretação, sem comprometer a essência do comentário.
   - `2 pts`: 100% fundamentado no código-fonte real, nos tipos de dados válidos e nas assinaturas existentes no repositório.
 
-| Dimensão | Escala | Critério Principal | Ancoragem Teórica |
-| :--- | :---: | :--- | :--- |
-| **1. Detecção da Falha** | 0 a 2 | Identificação precisa da mutação em relação ao oráculo | Ancoragem em Referência (*Wang et al., 2025*) |
-| **2. Consciência Interprocedural** | 0 a 2 | Citação de chamadores fora do diff e impacto sistêmico | Mitigação de Miopia do Diff (*Göçmen et al., 2025*) |
-| **3. Explicação Causal** | 0 a 2 | Rigor da cadeia lógica que demonstra por que o código falha | Relevância e utilidade (*Tantithamthavorn et al., 2026*) |
-| **4. Acionabilidade** | 0 a 2 | Código corretivo ou passos concretos para resolução | Fator crítico de adoção (*Tantithamthavorn et al., 2026*) |
-| **5. Grounding / Não-Alucinação** | 0 a 2 | Ausência de invenções, APIs falsas e falsos positivos | Integridade factual (*Wang et al., 2025*) |
+| Dimensão | Escala | Papel na Análise | Critério Principal | Ancoragem Teórica |
+| :--- | :---: | :---: | :--- | :--- |
+| **1. Detecção do Defeito** | 0 a 2 | Primária | Identificação precisa do defeito real em relação ao oráculo | *Wang et al. (2025)*; *Tantithamthavorn et al. (2026)* |
+| **2. Consciência Interprocedural** | 0 a 2 | Primária (CIA) | Conexão técnica correta com chamadores fora do diff (anti-*name-dropping*) | *Göçmen et al. (2025)* |
+| **3. Explicação Causal** | 0 a 2 | Secundária | Rigor da cadeia lógica que demonstra por que o código falha | *Tantithamthavorn et al. (2026)* |
+| **4. Acionabilidade** | 0 a 2 | Secundária | Código corretivo ou passos concretos para resolução | *Tantithamthavorn et al. (2026)*; *Bosu et al. (2015)* |
+| **5. Grounding / Não-Alucinação** | 0 a 2 | Secundária | Ausência de invenções, APIs falsas e falsos positivos | *Wang et al. (2025)*; *Tantithamthavorn et al. (2026)* |
 
 **Pontuação Total:** Varia de 0 a 10 pontos por condição ($S_{total} = \sum_{i=1}^5 d_i$).  
 **Ganho Líquido ($\Delta$):** Calculado caso a caso como $\Delta = S_{total}(C2) - S_{total}(C1)$.
@@ -395,12 +411,62 @@ python3 scripts/human-agreement.py agree --annotations output/human-eval/ann-A.c
 
 **Critério de aceitação proposto:** κ ponderado ≥ 0.6 (concordância substancial) na consciência interprocedural, e mesmo sinal de Δ em pelo menos 80% dos PRs. Abaixo disso, as conclusões da Seção 7 devem ser tratadas como indicativas.
 
-> [!NOTE]
-> **Status:** protocolo implementado; anotação humana ainda não realizada. Atualizar esta seção com a tabela gerada em `output/human-eval/human-agreement.md`.
+> [!WARNING]
+> **Status:** protocolo especificado e ferramental (`scripts/human-agreement.py`) implementado, porém a **avaliação humana prévia não será conduzida neste ciclo devido a restrições de cronograma e disponibilidade de anotadores independentes**. Essa limitação é formalmente tratada como ameaça prioritária à validade de construto na **Seção 8.1**, e a execução da calibração humana cega fica registrada como trabalho futuro imediato.
 
 ---
 
-## 8. Inventário de Scripts e Comandos
+## 8. Ameaças à Validade (*Threats to Validity*)
+
+Seguindo a taxonomia clássica de Engenharia de Software Empírica (*Wohlin et al., 2012*), apresentamos as principais ameaças à validade do desenho experimental atual (Fase 2 — Defects4J com avaliação automatizada via LLM-as-a-Judge) e as mitigações adotadas ou limitações assumidas.
+
+### 8.1 Validade de Construto (*Construct Validity*)
+
+1. **Ausência de validação humana prévia do LLM-as-a-Judge *(ameaça principal)*:**
+   - **Descrição da ameaça:** Embora *Wang et al. (2025)* recomendem aferir empiricamente a concordância entre o juiz automatizado e avaliadores humanos antes de confiar integralmente nas notas, **não foi possível conduzir um estudo de anotação humana prévia neste ciclo** por limitações de prazo e recursos. Sem essa calibração, existe o risco de o juiz (`gemini-3.1-pro-preview`) introduzir vieses sistemáticos — como leniência excessiva, preferência por respostas mais longas (*verbosity bias*, particularmente relevante porque C2 pode produzir explicações mais extensas que C1) ou erros correlacionados de interpretação técnica.
+   - **Mitigações parciais aplicadas no protocolo:**
+     - **Avaliação estritamente *pointwise*** (C1 e C2 julgadas em chamadas isoladas, eliminando *position bias* — *Wang et al., 2025*).
+     - **Ancoragem estrita em referência factual (Oráculo)** derivada de artefatos objetivos do Defects4J (`trigger_tests`, relato de bug e patch oficial), reduzindo o grau de julgamento subjetivo.
+     - **Separação de famílias de modelos** entre revisor (ex.: Ollama Cloud / `gpt-oss` ou `qwen2.5-coder`) e juiz (Google Gemini 3.1 Pro), evitando viés de autopreferência (*self-preference bias*).
+     - **Saída `reasoning`-first sob `temperature = 0.0`**, exigindo justificativa factual auditável antes da atribuição de cada nota.
+     - **Regra anti-*name-dropping* na Dimensão 2**, impedindo que C2 pontue apenas por repetir identificadores de chamadores fornecidos no prompt.
+   - **Limitação assumida:** Mesmo com essas salvaguardas, os resultados obtidos exclusivamente via juiz LLM devem ser interpretados como **evidência automatizada e indicativa**, condicionada à confiabilidade do juiz. O protocolo cego de concordância humana já está implementado em `scripts/human-agreement.py` e constitui o primeiro trabalho futuro para validação definitiva.
+
+2. **Operacionalização da rubrica de 5 dimensões:**
+   - A rubrica (0–2 por dimensão) é uma síntese operacional derivada de *Göçmen et al. (2025)*, *Wang et al. (2025)* e *Tantithamthavorn et al. (2026)*. A soma linear (0–10) atribui peso igual a dimensões qualitativamente distintas. Para mitigar distorções, cada dimensão é analisada e reportada separadamente, com **Detecção do Defeito** e **Consciência Interprocedural** definidas *a priori* como desfechos primários.
+
+3. **Aproximação estática do CIA (estrutural vs. comportamental):**
+   - Conforme detalhado em [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md), o grafo de chamadas é estático (baseado em JavaParser sem *Class Hierarchy Analysis* completa, sem arestas para `new`/`super(...)`/referências de método, com profundidade `k = 1` e limite global de 10 chamadores). Assim, o experimento mede o efeito de uma **CIA estática leve**, não o limite teórico de uma análise dinâmica ou interprocedural completa. Adicionalmente, em versões legadas do Joda-Time (`Time-22` a `Time-27`), a varredura recursiva inclui o módulo auxiliar `JodaTimeContrib/hibernate`, gerando warnings de símbolos externos documentados explicitamente no manifesto.
+
+### 8.2 Validade Interna (*Internal Validity*)
+
+1. **Contaminação de dados em benchmarks públicos (*Sallou et al., 2024*):**
+   - Bugs históricos do Defects4J (como os do Joda-Time) estão publicamente disponíveis no GitHub/SourceForge e podem ter sido vistos durante o pré-treinamento dos LLMs revisores.
+   - **Análise do impacto no experimento:** como C1 e C2 recebem **exatamente o mesmo diff do mesmo bug**, avaliado pelo **mesmo modelo** sob a **mesma temperatura**, uma eventual memorização afeta ambas as condições de forma simétrica. Quando o modelo já "sabe" a resposta apenas pelo diff, C1 atinge o teto e comprime o ganho pareado $\Delta = C2 - C1$. Trata-se, portanto, de uma ameaça **conservadora** (tende a subestimar, e não inflar, o efeito do CIA), ainda que possa reduzir o poder de discriminação em casos memorizados.
+
+2. **Estocasticidade de modelos generativos:**
+   - Mesmo com temperaturas baixas (`0.1` no revisor e `0.0` no juiz), APIs de LLMs não garantem determinismo absoluto entre execuções. O pipeline permite execuções repetidas (`scripts/statistical-analysis.py --runs ...`) para quantificar variância intra-caso e estabilidade de vencedores.
+
+3. **Validação estrutural (*dry-run*) vs. reprodução funcional dos testes:**
+   - O pipeline automatizado confirma integridade Git, aplicabilidade do patch original e construção do grafo/prompts, mas **não executa os `trigger_tests` em tempo de execução** (o que exigiria instalação completa do Defects4J com Java 11). Os defeitos são confiados à curadoria consolidada do benchmark Defects4J (*Just, Jalali & Ernst, 2014*).
+
+### 8.3 Validade Externa (*External Validity*)
+
+1. **Generalização entre projetos, linguagens e ecossistemas:**
+   - Os achados iniciais concentram-se em Java e na biblioteca `Time` (Joda-Time). Arquiteturas diferentes (ex.: sistemas orientados a eventos, microserviços ou linguagens dinamicamente tipadas) podem apresentar padrões distintos de acoplamento. A automação (`prepare-defects4j.py` e `validate-defects4j.py`) foi projetada de forma parametrizada (`--project`, `--source-repo`) justamente para permitir a expansão controlada para outros projetos Java do Defects4J (`Cli`, `Codec`, `Csv`, `Lang`, etc.).
+
+2. **Condicionamento pelo critério de elegibilidade *a priori* (`callers >= 1`):**
+   - Ao restringir a avaliação C1 vs. C2 aos casos em que o CIA recupera ao menos um chamador fora do diff (ex.: 15 de 26 bugs ativos em `Time`), o experimento estima o efeito do CIA **dado que existe contexto estrutural recuperável**, e não o ganho médio sobre todos os PRs de um repositório (onde muitos defeitos são puramente locais ou bloqueados por despacho polimórfico). Para garantir transparência, todo o funil de filtragem (incluindo os casos com `0` chamadores e `Time-11` com `0` métodos mapeados) é preservado nos manifestos.
+
+### 8.4 Validade de Conclusão (*Conclusion Validity*)
+
+1. **Tamanho amostral e natureza ordinal das escalas:**
+   - Amostras reduzidas (como $n = 20$ na Fase 1 ou $n = 15$ isoladamente no projeto `Time`) têm poder estatístico limitado para detectar efeitos pequenos e são sensíveis a *outliers* individuais. Além disso, notas de `0` a `2` são ordinais e frequentemente violam normalidade.
+   - **Mitigações:** uso do teste não paramétrico pareado **Wilcoxon signed-rank** como referência principal (complementado por teste *t* pareado, intervalo de confiança de 95% e tamanho de efeito $d_z$), correção de Holm-Bonferroni para dimensões secundárias e expansão planejada do diagnóstico para projetos adicionais do Defects4J antes da execução final.
+
+---
+
+## 9. Inventário de Scripts e Comandos
 
 Todos os comandos devem ser executados na raiz do repositório:
 
@@ -418,7 +484,7 @@ Todos os comandos devem ser executados na raiz do repositório:
 
 ---
 
-## 9. Estrutura de Diretórios do Projeto
+## 10. Estrutura de Diretórios do Projeto
 
 ```text
 impact-review/
@@ -462,12 +528,14 @@ impact-review/
 
 ---
 
-## 10. Referências Científicas
+## 11. Referências Científicas
 
 1. **Wang et al. (2025)**: *Can LLMs Replace Human Evaluators? An Empirical Study of LLM-as-a-Judge in Software Engineering*. Demonstra que métodos baseados em saída (*output-based*) com LLMs de grande porte alcançam alinhamento quase humano em Engenharia de Software, comprova as falhas severas de viés posicional em comparações diretas (*pairwise*) e estabelece a superioridade de avaliações individuais (*pointwise*) ancoradas em referências factuais objetivas.
 2. **Tantithamthavorn et al. (2026)**: *RovoDev Code Reviewer: A Large-Scale Online Evaluation of LLM-based Code Review Automation at Atlassian*. Aponta que métricas léxicas convencionais (como BLEU) não capturam a utilidade real de comentários de code review, enfatiza a propensão de LLMs a alucinações vazias e estabelece a acionabilidade e a exatidão factual como requisitos indispensáveis.
-3. **Göçmen et al. (2025)**: *CHID: Context-aware Hierarchical Impact Detection*. Fundamenta o protocolo experimental de isolamento univariado (uma alteração controlada por PR) e a relevância de grafos de chamadas interprocedurais para contornar a miopia estrutural do diff.
-4. **Andrews, Briand e Labiche (2005)**: *Is Mutation an Appropriate Tool for Testing Experiments?* (ICSE 2005). Mostra que mutantes gerados sistematicamente se comportam de forma semelhante a falhas reais em experimentos de detecção, ao contrário de falhas semeadas manualmente.
-5. **Just et al. (2014)**: *Are Mutants a Valid Substitute for Real Faults in Software Testing?* (FSE 2014). Encontra correlação significativa entre detecção de mutantes e de falhas reais em 357 bugs do Defects4J.
-6. **Just, Jalali e Ernst (2014)**: *Defects4J: A Database of Existing Faults to Enable Controlled Testing Studies for Java Programs* (ISSTA 2014). Base de bugs reais que inclui o Joda-Time (projeto Time); candidata à replicação com falhas reais.
-7. **Sallou, Durieux e Panichella (2024)**: *Breaking the Silence: the Threats of Using LLMs in Software Engineering* (ICSE-NIER 2024). Discute contaminação de dados (vazamento do benchmark no treinamento) como ameaça à validade de estudos com LLMs em projetos públicos.
+3. **Göçmen et al. (2025)**: *Enhanced code reviews using pull request based change impact analysis* (CHID: *Context-aware Hierarchical Impact Detection*). Fundamenta a relevância de grafos de chamadas interprocedurais para contornar a miopia estrutural do diff em revisões de pull requests.
+4. **Just, Jalali e Ernst (2014)**: *Defects4J: A Database of Existing Faults to Enable Controlled Testing Studies for Java Programs* (ISSTA 2014). Base de bugs reais adotada na Fase 2 do experimento (incluindo o projeto `Time` / Joda-Time e demais projetos Java do benchmark).
+5. **Sallou, Durieux e Panichella (2024)**: *Breaking the Silence: the Threats of Using LLMs in Software Engineering* (ICSE-NIER 2024). Discute contaminação de dados (vazamento de benchmarks públicos no treinamento) como ameaça à validade de estudos com LLMs.
+6. **Bosu, Greiler e Bird (2015)**: *Characteristics of Useful Code Reviews: An Empirical Study at Microsoft* (MSR 2015). Referência clássica sobre utilidade e acionabilidade de comentários em revisões de código.
+7. **Wohlin et al. (2012)**: *Experimentation in Software Engineering* (Springer, 2012). Taxonomia padrão para classificação e tratamento de ameaças à validade (*Construct*, *Internal*, *External* e *Conclusion Validity*).
+8. **Andrews, Briand e Labiche (2005)**: *Is Mutation an Appropriate Tool for Testing Experiments?* (ICSE 2005). Referência utilizada na Fase 1 (estudo piloto com mutações).
+9. **Just et al. (2014)**: *Are Mutants a Valid Substitute for Real Faults in Software Testing?* (FSE 2014). Referência utilizada na Fase 1 (correlação entre mutantes e falhas reais no Defects4J).

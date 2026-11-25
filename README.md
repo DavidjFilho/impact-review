@@ -2,7 +2,10 @@
 
 Protótipo acadêmico em Java 17 que avalia o impacto de **Change Impact Analysis (CIA)** em revisões automatizadas de código com Large Language Models (LLMs), comparando a condição **Diff-Only (C1)** com a condição **Diff + CIA (C2)**.
 
-> 📖 **Para a fundamentação teórica completa, metodologia experimental, estudo de caso real e catálogo dos 20 Pull Requests sintéticos no Joda-Time, consulte o [PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md).**
+> 📖 **Documentação técnica e metodológica em `docs/`:**
+> - **Metodologia, Protocolo Avaliacional e Ameaças à Validade:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
+> - **Setup e Pipeline do Dataset Defects4J (Fluxo Atual):** [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md)
+> - **Análise Estática de Impacto (CIA) Explicada:** [docs/CIA_STATIC_ANALYSIS.md](docs/CIA_STATIC_ANALYSIS.md)
 
 ---
 
@@ -63,7 +66,26 @@ JUDGE_MODEL=gemini-3.1-pro-preview
 
 ## 4. Guia Rápido de Execução
 
-### 4.1 Executar Revisões de Código (Benchmark Joda-Time)
+### 4.1 Preparação e Validação Estrutural com Defects4J (Fluxo Atual)
+
+O direcionamento experimental atual utiliza falhas reais catalogadas no **Defects4J** (iniciando pelos 26 bugs ativos do projeto `Time` / Joda-Time). Para clonar o Defects4J e rodar o pipeline automatizado de preparação e validação estrutural (*dry-run*, sem chamar LLMs):
+
+```bash
+# 1. Clonar o fork do Defects4J (ignorado pelo Git)
+git clone https://github.com/Brunonaive03/defects4j.git data/defects4j
+
+# 2. Preparar casos (um caso ou todos os 26 bugs ativos de Time)
+python3 scripts/prepare-defects4j.py --bug 10
+python3 scripts/prepare-defects4j.py --all
+
+# 3. Validar estruturalmente via dry-run (--mode both --depth 1 --dry-run)
+python3 scripts/validate-defects4j.py --bug 10 --bug 24
+python3 scripts/validate-defects4j.py --all
+```
+
+Os manifestos e artefatos estruturais são gravados em `data/defects4j-cases/manifest.json`, `output/defects4j/manifest.json` e `output/defects4j/summary.md`. Consulte o passo a passo completo em [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md).
+
+### 4.2 Executar Revisões de Código — Estudo Piloto Sintético (Fase 1 / Legado)
 
 Os scripts [`scripts/run-review.ps1`](scripts/run-review.ps1) (Windows) e [`scripts/run-review.sh`](scripts/run-review.sh) (Linux/macOS) executam as revisões comparativas C1 vs C2 com o modelo revisor configurado (Ollama Qwen2.5-Coder por padrão):
 
@@ -84,7 +106,7 @@ Os resultados de cada caso são salvos em `output/benchmark/PR-XX/`:
 - `review-c2.json`: Comentários estruturados gerados na condição Diff + CIA;
 - `report.md`: Relatório comparativo com estatísticas de execução, latência e consumo de tokens.
 
-### 4.2 Avaliação Automatizada via LLM-as-a-Judge (Google Gemini 3.1 Pro)
+### 4.3 Avaliação Automatizada via LLM-as-a-Judge (Google Gemini 3.1 Pro)
 
 Os scripts [`scripts/evaluate-reviews.sh`](scripts/evaluate-reviews.sh) (Linux/macOS) e [`scripts/evaluate-reviews.ps1`](scripts/evaluate-reviews.ps1) (Windows) executam o julgamento factual estritamente individual (*pointwise*) contra o Oráculo (`oracle.json`), gerando a rubrica de 5 dimensões e relatórios consolidados:
 
@@ -109,7 +131,7 @@ Artefatos de avaliação gerados:
 - `output/benchmark/evaluation-summary.md`: Relatório consolidado com médias por dimensão e taxa de vitórias;
 - `output/benchmark/evaluation-summary.json` & `.csv`: Matrizes de dados para análise quantitativa em R/Pandas.
 
-### 4.2 Validar Integridade dos Patches e Oráculos
+### 4.4 Validar Integridade dos Patches e Oráculos (Piloto Sintético)
 
 Para verificar a existência dos arquivos, validar esquemas JSON e checar a aplicação dos patches com `git apply --check` no Joda-Time:
 
@@ -122,7 +144,7 @@ powershell -ExecutionPolicy Bypass -File scripts/validate-patches.ps1
 ./scripts/validate-patches.sh
 ```
 
-### 4.3 Teste Estrutural sem Chamada a LLM (Dry-Run)
+### 4.5 Teste Estrutural sem Chamada a LLM (Dry-Run)
 
 Para validar a extração do AST, identificação dos métodos modificados e cálculo dos chamadores no Call Graph sem consumir tokens de API:
 
@@ -135,7 +157,7 @@ powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01 -DryRu
 ./scripts/run-review.sh -i PR-01 --dry-run
 ```
 
-### 4.4 Demonstração em Repositório Didático (Demo Repo)
+### 4.6 Demonstração em Repositório Didático (Demo Repo)
 
 O projeto inclui um cenário didático de e-commerce (`samples/ecommerce-template`) para testes locais rápidos:
 
@@ -180,32 +202,43 @@ A CLI `target/impact-review.jar` aceita as seguintes opções no comando `review
 
 ```text
 impact-review/
-├── pom.xml                       # Configuração Maven e dependências (JavaParser, Jackson)
-├── .env                          # Variáveis de ambiente e chaves de API (ignorado pelo git)
-├── .env.example                  # Template com as variáveis necessárias
-├── data/
-│   ├── joda-time/                # Repositório alvo do benchmark
-│   ├── patches/                  # 20 Patches git unificados (PR-01 a PR-20)
-│   └── oracles/                  # 20 Oráculos determinísticos em JSON
-├── prompts/
-│   ├── mutation_prompt.md        # Diretriz e princípios metodológicos de mutação
-│   └── mutation_batches/         # Especificações dos 5 lotes de mutação (batch_1 a batch_5)
+├── pom.xml                           # Configuração Maven e dependências (JavaParser, JGit, Jackson)
+├── .env                              # Variáveis de ambiente e chaves de API (ignorado pelo git)
+├── .env.example                      # Template com as variáveis necessárias
+├── src/
+│   ├── main/java/...                 # Núcleo Java (CLI, Git/Diff, AST/CallGraph, CIA, LLM)
+│   └── test/resources/defects4j/     # Fixtures versionadas de patches de referência (DiffParserTest)
+├── data/                             # Ignorado pelo Git
+│   ├── defects4j/                    # Clone do fork Defects4J (metadados, patches, trigger_tests)
+│   ├── defects4j-cases/              # Casos preparados (Time-1..Time-27 + manifest.json)
+│   ├── joda-time/                    # Clone base local do Joda-Time
+│   ├── patches/                      # [Fase 1 - Piloto] 20 Patches sintéticos (PR-01 a PR-20)
+│   └── oracles/                      # [Fase 1 - Piloto] 20 Oráculos sintéticos em JSON
 ├── scripts/
-│   ├── run-review.ps1 / .sh      # Executor de revisões de código (Ollama / Qwen2.5-Coder)
-│   ├── evaluate-reviews.py       # Motor central do LLM-as-a-Judge (Pointwise com Gemini 3.1 Pro)
-│   ├── evaluate-reviews.ps1 / .sh# Wrappers de execução da avaliação
-│   ├── validate-patches.ps1 / .sh# Validador de patches e oráculos com git apply
-│   ├── generate-patches.ps1 / .sh# Gerador automatizado de patches via Ollama Cloud
-│   └── create-demo-repo.ps1 / .sh# Utilitário para criação do repositório demo
-├── output/
-│   └── benchmark/                # Saídas e relatórios (PR-01 a PR-20 + evaluation-summary.md)
+│   ├── prepare-defects4j.py          # Preparação automatizada de casos Defects4J (fixed -> buggy)
+│   ├── validate-defects4j.py         # Validação estrutural (dry-run) e manifesto consolidado
+│   ├── run-review.ps1 / .sh          # Executor de revisões (Fase 1 - Piloto)
+│   ├── evaluate-reviews.py           # Motor LLM-as-a-Judge (Pointwise com Gemini 3.1 Pro)
+│   ├── evaluate-reviews.ps1 / .sh    # Wrappers de execução da avaliação
+│   ├── statistical-analysis.py       # Testes pareados (t, Wilcoxon, IC 95%, d_z)
+│   ├── human-agreement.py            # Protocolo de concordância humana (trabalho futuro)
+│   ├── validate-patches.ps1 / .sh    # Validador do piloto sintético
+│   ├── generate-patches.ps1 / .sh    # Gerador do piloto sintético (descontinuado na Fase 2)
+│   └── create-demo-repo.ps1 / .sh    # Utilitário para criação do repositório demo
+├── output/                           # Ignorado pelo Git
+│   ├── defects4j/                    # Dry-runs, manifest.json e summary.md dos casos Defects4J
+│   └── benchmark/                    # [Fase 1 - Piloto] Saídas e relatórios de PR-01 a PR-20
 └── docs/
-    └── PROJECT_GUIDE.md          # Guia Metodológico Completo e Catálogo do Benchmark
+    ├── PROJECT_GUIDE.md              # Metodologia, protocolo avaliacional e ameaças à validade
+    ├── DEFECTS4J_SETUP_AND_PIPELINE.md # Guia de setup e pipeline automatizado Defects4J
+    └── CIA_STATIC_ANALYSIS.md        # Explicação técnica da análise estática de impacto (CIA)
 ```
 
 ---
 
 ## 7. Mais Informações
 
-- 🔬 **Metodologia Científica, Teoria e Catálogo de Casos:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
+- 🔬 **Metodologia, Protocolo Avaliacional e Ameaças à Validade:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
+- 🧪 **Setup e Pipeline do Dataset Defects4J:** [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md)
+- 🧠 **Análise Estática de Impacto (CIA):** [docs/CIA_STATIC_ANALYSIS.md](docs/CIA_STATIC_ANALYSIS.md)
 - 📋 **Acompanhamento de Implementação Técnica:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md)
