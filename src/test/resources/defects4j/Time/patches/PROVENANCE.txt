@@ -1,0 +1,15 @@
+Provenance of Defects4J Reference Patches (Test Fixtures)
+=========================================================
+
+These patch files are unmodified copies of Defects4J source patches used as
+regression test fixtures by `DiffParserTest` so that `mvn test` is fully
+reproducible without requiring the git-ignored `data/defects4j` checkout.
+
+Source repository (upstream): https://github.com/rjust/defects4j
+Source repository (fork):     https://github.com/Brunonaive03/defects4j
+Git revision:                 8c16da8230843cdc918eaf4ddb449637f02b83c6
+
+Original paths in Defects4J:
+- framework/projects/Time/patches/14.src.patch
+- framework/projects/Time/patches/15.src.patch
+- framework/projects/Time/patches/24.src.patch

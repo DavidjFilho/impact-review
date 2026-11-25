@@ -2,12 +2,14 @@ package br.edu.impactreview.git;
 
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DiffParserTest {
@@ -131,7 +133,7 @@ class DiffParserTest {
     void parsesDefects4jDeletionOnlyReferencePatches() throws Exception {
         DiffParser parser = new DiffParser();
 
-        String patch14 = Files.readString(Path.of("data/defects4j/framework/projects/Time/patches/14.src.patch"));
+        String patch14 = readResource("/defects4j/Time/patches/14.src.patch");
         List<ChangedLine> lines14 = parser.parse(patch14);
         assertEquals(2, lines14.size());
         assertEquals(
@@ -141,18 +143,25 @@ class DiffParserTest {
                 new ChangedLine("src/main/java/org/joda/time/chrono/BasicMonthOfYearDateTimeField.java", 209, 210, ChangedLine.Kind.DELETION),
                 lines14.get(1));
 
-        String patch15 = Files.readString(Path.of("data/defects4j/framework/projects/Time/patches/15.src.patch"));
+        String patch15 = readResource("/defects4j/Time/patches/15.src.patch");
         List<ChangedLine> lines15 = parser.parse(patch15);
         assertEquals(1, lines15.size());
         assertEquals(
                 new ChangedLine("src/main/java/org/joda/time/field/FieldUtils.java", 137, 138, ChangedLine.Kind.DELETION),
                 lines15.get(0));
 
-        String patch24 = Files.readString(Path.of("data/defects4j/framework/projects/Time/patches/24.src.patch"));
+        String patch24 = readResource("/defects4j/Time/patches/24.src.patch");
         List<ChangedLine> lines24 = parser.parse(patch24);
         assertEquals(1, lines24.size());
         assertEquals(
                 new ChangedLine("src/main/java/org/joda/time/format/DateTimeParserBucket.java", 354, 355, ChangedLine.Kind.DELETION),
                 lines24.get(0));
+    }
+
+    private String readResource(String resourcePath) throws IOException {
+        try (InputStream stream = DiffParserTest.class.getResourceAsStream(resourcePath)) {
+            assertNotNull(stream, "Fixture ausente no classpath: " + resourcePath);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 }
