@@ -1,0 +1,277 @@
+# ImpactReview: Guia de Setup e Pipeline do Dataset Defects4J
+
+Este documento descreve o procedimento completo e reproduzível para configurar o **Defects4J** em qualquer computador e executar a preparação automatizada e a validação estrutural (*dry-run*) dos casos reais utilizados no **ImpactReview**.
+
+> [!NOTE]
+> Este guia complementa o [PROJECT_GUIDE.md](PROJECT_GUIDE.md) (visão geral do experimento C1 vs. C2) e o [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md) (funcionamento interno da análise estática de impacto).
+
+---
+
+## Sumário
+
+1. [Por que Defects4J e qual escopo é coberto aqui](#1-por-que-defects4j-e-qual-escopo-é-coberto-aqui)
+2. [Artefatos estáticos vs. instalação completa do Defects4J](#2-artefatos-estáticos-vs-instalação-completa-do-defects4j)
+3. [Pré-requisitos do ambiente](#3-pré-requisitos-do-ambiente)
+4. [Passo a passo: baixar repositórios e preparar o ambiente](#4-passo-a-passo-baixar-repositórios-e-preparar-o-ambiente)
+5. [Como o Defects4J funciona neste projeto](#5-como-o-defects4j-funciona-neste-projeto)
+6. [Uso dos scripts automatizados](#6-uso-dos-scripts-automatizados)
+7. [Artefatos e manifestos gerados](#7-artefatos-e-manifestos-gerados)
+8. [Resultados de referência no projeto `Time` (26 bugs ativos)](#8-resultados-de-referência-no-projeto-time-26-bugs-ativos)
+9. [Expandindo para outros projetos do Defects4J](#9-expandindo-para-outros-projetos-do-defects4j)
+10. [Cuidados metodológicos](#10-cuidados-metodológicos)
+
+---
+
+## 1. Por que Defects4J e qual escopo é coberto aqui
+
+Na fase inicial do ImpactReview, utilizou-se um conjunto de 20 patches sintéticos gerados por LLM sobre o Joda-Time. Essa estratégia apresentou limitações (falhas simples demais, frequentemente identificáveis apenas pelo diff, com pouca diferenciação entre C1 e C2 e oráculos artificiais).
+
+Para elevar a validade externa do experimento, o dataset passou a ser fundamentado em **falhas reais catalogadas no Defects4J**:
+
+- **Repositório upstream:** `https://github.com/rjust/defects4j`
+- **Fork utilizado neste projeto:** `https://github.com/Brunonaive03/defects4j`
+- **Revisão Git de referência registrada:** `8c16da8230843cdc918eaf4ddb449637f02b83c6`
+
+O escopo inicial compreende os **26 bugs ativos** do projeto **`Time` (Joda-Time)** (`Time-1` a `Time-20` e `Time-22` a `Time-27`; `Time-21` é depreciado no benchmark). Este guia cobre a **preparação do dataset e a validação estrutural (dry-run)** — sem chamadas a LLMs e sem geração sintética de patches ou oráculos.
+
+---
+
+## 2. Artefatos estáticos vs. instalação completa do Defects4J
+
+É essencial distinguir dois modos de uso do Defects4J:
+
+| Aspecto | Uso dos artefatos do repositório *(este guia)* | Instalação completa do benchmark (`./init.sh`) |
+|---|---|---|
+| **Objetivo** | Preparar commits `fixed -> buggy`, rodar o ImpactReview (CIA) e inspecionar metadados/testes de referência | Compilar versões históricas dos projetos-alvo e executar funcionalmente os `trigger_tests` |
+| **Precisa rodar `./init.sh`?** | **Não** | Sim (baixa repositórios bare, bibliotecas externas e ferramentas) |
+| **Versão do Java exigida** | **Java 17+** (requisito do ImpactReview) | **Java 11** (requisito oficial do Defects4J) |
+| **Artefatos utilizados** | `active-bugs.csv`, `patches/<id>.src.patch`, `trigger_tests/` | Todo o framework Perl/Ant do Defects4J |
+
+> [!IMPORTANT]
+> Um *dry-run* bem-sucedido comprova que o pipeline estrutural do ImpactReview conseguiu processar o caso, mas **não comprova** que o defeito foi reproduzido funcionalmente via execução de testes. A reprodução funcional exige a instalação completa do Defects4J em ambiente compatível com Java 11.
+
+---
+
+## 3. Pré-requisitos do ambiente
+
+Para reproduzir este pipeline em um computador novo:
+
+- **Git** (`>= 2.30`)
+- **Java JDK 17 ou superior** (validado também com OpenJDK 21, pois o `pom.xml` fixa `<maven.compiler.release>17</maven.compiler.release>`)
+- **Apache Maven 3.9+**
+- **Python 3.10+** (os scripts utilizam apenas a biblioteca padrão do Python — não requer `pip install`)
+
+Verificação rápida no terminal:
+
+```bash
+git --version
+java -version
+mvn -version
+python3 --version
+```
+
+---
+
+## 4. Passo a passo: baixar repositórios e preparar o ambiente
+
+Os diretórios `data/` e `output/` são ignorados pelo Git (`.gitignore`), portanto precisam ser populados localmente em cada nova máquina.
+
+### 4.1. Clonar o ImpactReview e compilar o JAR
+
+```bash
+git clone <url-do-repositorio-impact-review> impact-review
+cd impact-review
+git checkout bruno/data-review
+mvn clean package
+```
+
+Esse comando:
+1. Executa a suíte de testes unitários (que é autocontida graças às fixtures em `src/test/resources/defects4j/Time/patches/`).
+2. Gera o executável atualizado em `target/impact-review.jar`.
+
+### 4.2. Clonar o fork do Defects4J em `data/defects4j`
+
+```bash
+git clone https://github.com/Brunonaive03/defects4j.git data/defects4j
+```
+
+Registre (ou confirme) a revisão utilizada para fins de reprodutibilidade:
+
+```bash
+git -C data/defects4j rev-parse HEAD
+# Referência atual do projeto: 8c16da8230843cdc918eaf4ddb449637f02b83c6
+```
+
+*(Não é necessário executar `data/defects4j/init.sh` nesta etapa.)*
+
+### 4.3. (Recomendado) Manter um clone local do Joda-Time em `data/joda-time`
+
+Para evitar baixar o repositório do GitHub 26 vezes, clone o Joda-Time uma única vez em `data/joda-time`:
+
+```bash
+git clone https://github.com/JodaOrg/joda-time.git data/joda-time
+```
+
+O script `scripts/prepare-defects4j.py` detecta `data/joda-time` automaticamente e cria clones locais independentes (`git clone --local --no-checkout`), que são quase instantâneos e usam *hardlinks* nos packfiles em Linux. Se `data/joda-time` não existir, o script recorre automaticamente à URL do GitHub (`https://github.com/JodaOrg/joda-time.git`).
+
+---
+
+## 5. Como o Defects4J funciona neste projeto
+
+### 5.1. Direção dos patches (`fixed -> buggy`)
+
+Conforme confirmado no código-fonte oficial em `data/defects4j/framework/core/Project.pm` (sub-rotina `checkout_vid`), o Defects4J:
+1. Faz checkout da revisão **corrigida (`revision.id.fixed`)**.
+2. Aplica `framework/projects/<Projeto>/patches/<id>.src.patch` sobre essa revisão para obter a versão **defeituosa (`buggy`)**.
+
+Portanto:
+
+```text
+Versão fixed (HEAD~1) + <id>.src.patch original = Versão buggy (HEAD)
+```
+
+No ImpactReview, isso modela um pull request que **introduz** o defeito (`--base HEAD~1 --head HEAD`), permitindo avaliar se o revisor (C1 ou C2) detecta a regressão introduzida. **Os patches originais nunca devem ser invertidos nem editados.**
+
+### 5.2. Estruturas históricas de diretórios no `Time`
+
+No Joda-Time, revisões mais antigas mantinham o código-fonte dentro de um subdiretório `JodaTime/`:
+
+- **`Time-1` a `Time-20` (20 casos):** arquivos em `src/main/java/...` (coincide diretamente com o patch).
+- **`Time-22` a `Time-27` (6 casos):** arquivos em `JodaTime/src/main/java/...` (além do módulo irmão `JodaTimeContrib/`), enquanto os patches continuam referenciando `src/main/java/...`.
+
+No Defects4J (`framework/core/Project/Time.pm`, `_post_checkout`), isso é tratado movendo `JodaTime/*` para a raiz. No ImpactReview, para preservar o histórico Git intacto e os patches sem edição, o script `prepare-defects4j.py` detecta automaticamente o prefixo necessário via `git ls-files` + `git apply --directory=<prefix> --check`, aplicando `--directory=JodaTime` nos casos legados e registrando o prefixo no manifesto.
+
+### 5.3. Por que clones locais independentes em vez de `git worktree`
+
+O ImpactReview abre os repositórios via `Git.open(path.toFile())` (JGit `6.9.0`, em `GitRepository.java`), que possui limitações conhecidas com `git worktree`. Clones locais independentes (`git clone --local --no-checkout`) criam um diretório `.git/` padrão 100% compatível com o JGit, com custo mínimo de tempo e disco.
+
+Além disso, nenhum arquivo extra (como manifestos) é gravado dentro de `data/defects4j-cases/Time-<id>/`, garantindo que `git status --porcelain` permaneça limpo (`git.isClean() == true`) durante a análise do ImpactReview.
+
+---
+
+## 6. Uso dos scripts automatizados
+
+A automação é dividida em dois scripts independentes para facilitar execução, depuração e retomada:
+
+```mermaid
+flowchart LR
+    A["data/defects4j<br/>(active-bugs.csv + patches)"] --> B["scripts/prepare-defects4j.py"]
+    B --> C["data/defects4j-cases/Time-&lt;id&gt;<br/>+ manifest.json"]
+    C --> D["scripts/validate-defects4j.py"]
+    E["target/impact-review.jar"] --> D
+    D --> F["output/defects4j/Time-&lt;id&gt;<br/>+ manifest.json + summary.md"]
+```
+
+### 6.1. Preparação dos casos (`scripts/prepare-defects4j.py`)
+
+```bash
+# Preparar um caso individual
+python3 scripts/prepare-defects4j.py --bug 10
+
+# Preparar vários casos específicos (aceita "10" ou "Time-10")
+python3 scripts/prepare-defects4j.py --bug Time-10 --bug Time-24
+
+# Preparar todos os 26 bugs ativos de active-bugs.csv
+python3 scripts/prepare-defects4j.py --all
+
+# Recriar explicitamente um caso já existente
+python3 scripts/prepare-defects4j.py --bug 10 --force
+```
+
+**Comportamento seguro:** se um caso já existir e `--force` não for informado, o script valida que a árvore está limpa, que `HEAD~1` coincide com `revision.id.fixed` e que `HEAD` possui o commit de reintrodução; se válido, registra `already_prepared` sem modificar o diretório. Se houver inconsistência, reporta falha explícita sem sobrescrever nada.
+
+### 6.2. Validação estrutural via dry-run (`scripts/validate-defects4j.py`)
+
+```bash
+# Validar casos específicos
+python3 scripts/validate-defects4j.py --bug 10 --bug 24
+
+# Validar todos os casos presentes no manifesto de preparação
+python3 scripts/validate-defects4j.py --all
+```
+
+O script executa o ImpactReview com `--mode both --depth 1 --dry-run` (sem chamadas a LLMs), verifica a existência e integridade dos 8 artefatos esperados, captura todos os warnings do log e atualiza o manifesto consolidado e o resumo em Markdown.
+
+---
+
+## 7. Artefatos e manifestos gerados
+
+```text
+data/
+├── defects4j/                        # Clone do fork Defects4J (ignorado pelo Git)
+├── joda-time/                        # Clone base local do Joda-Time (opcional, acelerador)
+└── defects4j-cases/
+    ├── manifest.json                 # Manifesto de preparação (revisões, prefixos, status)
+    ├── Time-1/                       # Repositório Git preparado (HEAD~1=fixed, HEAD=buggy)
+    └── ...
+
+output/
+└── defects4j/
+    ├── manifest.json                 # Manifesto consolidado estrutural (JSON)
+    ├── summary.md                    # Tabela consolidada legível em Markdown
+    └── Time-<id>/
+        ├── diff.patch
+        ├── changed-methods.json
+        ├── call-graph.json
+        ├── impacted-methods.json
+        ├── impact-context.txt
+        ├── prompt-c1.txt
+        ├── prompt-c2.txt
+        ├── report.md
+        └── dry-run.log               # Log completo (stdout + stderr) com warnings
+```
+
+Cada entrada de `output/defects4j/manifest.json` registra:
+- Identificador do caso, revisões (`revision_fixed`, `revision_buggy_upstream`, `base_commit`, `head_commit`), `report_id` e `report_url`.
+- Caminho do patch original e `patch_directory_prefix` aplicado (`null` ou `"JodaTime"`).
+- `source_roots` (`src/main/java`) efetivamente analisados pelo `JavaProjectAnalyzer`.
+- Quantidade de arquivos Java modificados, métodos modificados (contagem e IDs canônicos), métodos indexados, arestas do call graph e chamadores recuperados (contagem, IDs e flag `impacted_limit_reached`).
+- Arestas relevantes aos métodos modificados classificadas em `RESOLVED` vs. `HEURISTIC` (`relevant_edges_resolved`, `relevant_edges_heuristic` e lista detalhada).
+- Presença, contagem, categorias e amostras de warnings (`has_warnings`, `warnings_count`, `warning_categories`, `warning_samples`).
+- Status de preparação, status de dry-run e motivo de falha (quando houver).
+
+---
+
+## 8. Resultados de referência no projeto `Time` (26 bugs ativos)
+
+Na validação de referência sobre a revisão `8c16da8230843cdc918eaf4ddb449637f02b83c6` do Defects4J:
+
+- **Preparação:** **26/26 OK** (`20` na raiz `<root>`, `6` com prefixo `JodaTime`).
+- **Dry-run:** **26/26 OK** (todos os 8 artefatos gerados e válidos em todos os casos).
+- **Cobertura estrutural (profundidade 1):**
+  - **15 casos com chamadores recuperados (`callers >= 1`):** `Time-5`, `Time-6`, `Time-7`, `Time-8`, `Time-9`, `Time-10`, `Time-12`, `Time-15` *(atingiu o teto global de 10 chamadores)*, `Time-16`, `Time-17`, `Time-19`, `Time-23`, `Time-24`, `Time-25`, `Time-27`.
+  - **10 casos com métodos modificados mapeados, mas 0 chamadores:** `Time-1`, `Time-2`, `Time-3`, `Time-4`, `Time-13`, `Time-14`, `Time-18`, `Time-20`, `Time-22`, `Time-26` (métodos de entrada/API pública, sobrescritas polimórficas `@Override` ou construtor chamado via `super(...)`).
+  - **1 caso com 0 métodos modificados mapeados:** `Time-11` (o patch altera um campo `static ThreadLocal<Boolean>` e um bloco `static { ... }`, fora de declarações de método/construtor).
+- **Resolução de arestas relevantes:** **0 arestas `HEURISTIC`** relevantes em todos os 26 casos (100% `RESOLVED`).
+- **Warnings de módulos auxiliares:** nos 6 casos legados (`Time-22` a `Time-27`), a varredura recursiva inclui `JodaTimeContrib/hibernate/src/main/java`, gerando ~86 warnings por caso devido às dependências externas do Hibernate (registrados em `source_roots` e `warning_categories`).
+
+---
+
+## 9. Expandindo para outros projetos do Defects4J
+
+Os dois scripts já aceitam `--project` e `--source-repo`, permitindo preparar outros projetos Java do Defects4J (como `Lang`, `Cli`, `Chart`, `Codec`, etc.) sem alterar o código:
+
+```bash
+# Exemplo hipotético para Apache Commons Lang
+python3 scripts/prepare-defects4j.py \
+  --project Lang \
+  --source-repo https://github.com/apache/commons-lang.git \
+  --cases-dir data/defects4j-cases-lang \
+  --all
+
+python3 scripts/validate-defects4j.py \
+  --project Lang \
+  --prep-manifest data/defects4j-cases-lang/manifest.json \
+  --output-dir output/defects4j-lang \
+  --all
+```
+
+*(Antes de expandir para outro projeto, inspecione sempre `data/defects4j/framework/core/Project/<Projeto>.pm` para verificar eventuais particularidades de layout histórico ou patches auxiliares.)*
+
+---
+
+## 10. Cuidados metodológicos
+
+- **Sem contaminação experimental:** não modifique patches originais, não selecione casos com base no desempenho observado de C1 ou C2 e não ajuste `--depth` por caso individual.
+- **Transparência de falhas e limitações:** casos com `0` métodos mapeados (`Time-11`) ou `0` chamadores devem permanecer registrados nos manifestos e documentados, nunca descartados silenciosamente.
+- **Próxima etapa (fora deste guia):** a construção de oráculos experimentais deve ser fundamentada nos `trigger_tests`, nos relatos de bug (`report_url`) e, quando aplicável, na reprodução funcional dos testes via instalação completa do Defects4J.
