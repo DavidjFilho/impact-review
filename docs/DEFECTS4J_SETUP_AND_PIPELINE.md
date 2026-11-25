@@ -232,18 +232,51 @@ Cada entrada de `output/defects4j/manifest.json` registra:
 
 ---
 
-## 8. Resultados de referência no projeto `Time` (26 bugs ativos)
+## 8. Resultados Consolidados nos 4 Projetos e Dataset Oficial (50 Casos)
 
-Na validação de referência sobre a revisão `8c16da8230843cdc918eaf4ddb449637f02b83c6` do Defects4J:
+Além dos 26 bugs ativos iniciais de `Time`, o mesmo pipeline foi expandido para todos os demais projetos enxutos do Defects4J **100% compatíveis com `src/main/java`** (`Csv`, `Gson` e `JacksonCore`), totalizando **86 bugs reais** sobre a revisão `8c16da8230843cdc918eaf4ddb449637f02b83c6` do Defects4J.
 
-- **Preparação:** **26/26 OK** (`20` na raiz `<root>`, `6` com prefixo `JodaTime`).
-- **Dry-run:** **26/26 OK** (todos os 8 artefatos gerados e válidos em todos os casos).
-- **Cobertura estrutural (profundidade 1):**
-  - **15 casos com chamadores recuperados (`callers >= 1`):** `Time-5`, `Time-6`, `Time-7`, `Time-8`, `Time-9`, `Time-10`, `Time-12`, `Time-15` *(atingiu o teto global de 10 chamadores)*, `Time-16`, `Time-17`, `Time-19`, `Time-23`, `Time-24`, `Time-25`, `Time-27`.
-  - **10 casos com métodos modificados mapeados, mas 0 chamadores:** `Time-1`, `Time-2`, `Time-3`, `Time-4`, `Time-13`, `Time-14`, `Time-18`, `Time-20`, `Time-22`, `Time-26` (métodos de entrada/API pública, sobrescritas polimórficas `@Override` ou construtor chamado via `super(...)`).
-  - **1 caso com 0 métodos modificados mapeados:** `Time-11` (o patch altera um campo `static ThreadLocal<Boolean>` e um bloco `static { ... }`, fora de declarações de método/construtor).
-- **Resolução de arestas relevantes:** **0 arestas `HEURISTIC`** relevantes em todos os 26 casos (100% `RESOLVED`).
-- **Warnings de módulos auxiliares:** nos 6 casos legados (`Time-22` a `Time-27`), a varredura recursiva inclui `JodaTimeContrib/hibernate/src/main/java`, gerando ~86 warnings por caso devido às dependências externas do Hibernate (registrados em `source_roots` e `warning_categories`).
+### 8.1. Funil de elegibilidade (*a priori*) nos 4 projetos
+
+| Projeto | Ecossistema / Domínio | Total Ativos | Dry-run OK | `changed = 0` | `changed ≥ 1`, `callers = 0` | Elegíveis (`callers ≥ 1`) | Teto (10) | Rel. `HEURISTIC` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **`Time`** | Joda-Time (datas/horas) | 26 | 26 | 1 (`Time-11`) | 10 | **15** | 1 | 0 |
+| **`Csv`** | Apache Commons (parser CSV) | 16 | 16 | 1 (`Csv-12`) | 4 | **11** | 0 | 0 |
+| **`Gson`** | Google (serialização JSON) | 18 | 18 | 0 | 11 | **7** | 2 | 0 |
+| **`JacksonCore`** | FasterXML (streaming JSON) | 26 | 26 | 1 (`JacksonCore-13`) | 6 | **19** | 0 | 0 |
+| **TOTAL** | **4 projetos Java reais** | **86** | **86** | **3** | **31** | **52** | **3** | **0** |
+
+- **100% das arestas relevantes nos 86 casos foram `RESOLVED`** (`0` arestas heurísticas relevantes).
+- Nos 6 casos legados de `Time` (`Time-22` a `Time-27`), a varredura recursiva inclui `JodaTimeContrib/hibernate/src/main/java`, gerando ~86 warnings por caso devido às dependências externas do Hibernate (registrados explicitamente em `source_roots` e `warning_categories`).
+
+### 8.2. Fixação da amostra oficial de 50 casos (`seed = 42`)
+
+Para compor uma amostra final redonda e sem viés de seleção (*cherry-picking*), o script `scripts/build-defects4j-dataset.py` remove **2 casos aleatoriamente** dentre os 52 elegíveis utilizando semente fixa (`random.Random(42)`):
+
+```bash
+python3 scripts/build-defects4j-dataset.py --sample-size 50 --seed 42
+```
+
+- **Casos excluídos aleatoriamente (`seed = 42`):** `Csv-11` e `Time-8`.
+- **Amostra oficial fixada (`n = 50`):** `JacksonCore` (19), `Time` (14), `Csv` (10), `Gson` (7).
+- **Artefatos gerados em `output/defects4j-experiment/`:**
+  - `dataset-50.json` e `dataset-50.md`: manifesto oficial com o funil completo e a tabela agrupada por estrato.
+  - `oracles/<case_id>.json`: **50 oráculos objetivos** contendo apenas evidências verificáveis do Defects4J (`trigger_tests` com exceção/mensagem/stack trace, mensagem do commit `fixed`, `report_url`, patch original e métodos modificados/chamadores), sem geração sintética por LLM.
+
+### 8.3. Estratificação principal: Densidade de Chamadores (`caller_density`)
+
+Diferentemente do piloto sintético (que usava categorias artificiais específicas do Joda-Time, como `TIMEZONE_FALLBACK`), o dataset real de 50 casos adota como **estratificação principal** uma métrica estrutural **100% objetiva, independente de domínio e diretamente ligada à variável independente do experimento (o CIA)**: a **Densidade de Chamadores (*fan-in* estrutural recuperado em profundidade 1)**.
+
+| Estrato (`caller_density`) | Faixa de Chamadores | Casos (`n = 50`) | % | Distribuição (`Time` / `Csv` / `Gson` / `JacksonCore`) | Papel na análise experimental |
+|---|---|---:|---:|---|---|
+| **`low` (Baixa)** | `1` chamador | **18** | 36,0% | `5 / 6 / 2 / 5` | **Contexto focalizado:** C2 recebe exatamente 1 chamador direto; testa se um único ponto de uso concreto já reduz a miopia do diff sem risco de ruído. |
+| **`medium` (Média)** | `2` a `5` chamadores | **21** | 42,0% | `5 / 4 / 3 / 9` | **Contexto moderado:** múltiplos consumidores reais exibem o contrato esperado sob diferentes usos, mantendo o prompt enxuto. |
+| **`high` (Alta)** | `6` a `10` chamadores *(teto global)* | **11** | 22,0% | `4 / 0 / 2 / 5` | **Alto *fan-in* / possível saturação:** testa se grande volume de chamadores amplia a detecção de impactos ou introduz ruído/diluição de atenção no prompt de C2. |
+
+**Por que essa estratificação é cientificamente forte:**
+1. **Zero subjetividade:** cada caso é classificado automaticamente pelo número exato de chamadores em `impacted-methods.json` antes de qualquer chamada a LLM.
+2. **Testa uma hipótese secundária diretamente relevante para CIA + LLM:** permite verificar se o ganho $\Delta = C2 - C1$ é constante entre estratos ou se existe um "ponto ótimo" de densidade de contexto (por exemplo, ganho maior em `low`/`medium` vs. saturação ou dispersão em `high`).
+3. **Estratificações secundárias complementares** também ficam registradas em cada oráculo para análises exploratórias: projeto/domínio (`Time`, `Csv`, `Gson`, `JacksonCore`), tipo de alteração no diff (`mixed`: 33 vs. `deletion_only`: 17), escopo de arquivos (`single_file`: 42 vs. `multi_file`: 8) e sintoma no `trigger_test`.
 
 ---
 

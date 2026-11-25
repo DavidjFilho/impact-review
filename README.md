@@ -81,6 +81,9 @@ python3 scripts/prepare-defects4j.py --all
 # 3. Validar estruturalmente via dry-run (--mode both --depth 1 --dry-run)
 python3 scripts/validate-defects4j.py --bug 10 --bug 24
 python3 scripts/validate-defects4j.py --all
+
+# 4. Fixar amostra oficial de 50 casos (seed=42) estratificados por densidade de chamadores e gerar oráculos objetivos
+python3 scripts/build-defects4j-dataset.py --sample-size 50 --seed 42
 ```
 
 Os manifestos e artefatos estruturais são gravados em `data/defects4j-cases/manifest.json`, `output/defects4j/manifest.json` e `output/defects4j/summary.md`. Consulte o passo a passo completo em [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md).
@@ -217,6 +220,7 @@ impact-review/
 ├── scripts/
 │   ├── prepare-defects4j.py          # Preparação automatizada de casos Defects4J (fixed -> buggy)
 │   ├── validate-defects4j.py         # Validação estrutural (dry-run) e manifesto consolidado
+│   ├── build-defects4j-dataset.py    # Fixação da amostra (n=50, seed=42), estratos e oráculos objetivos
 │   ├── run-review.ps1 / .sh          # Executor de revisões (Fase 1 - Piloto)
 │   ├── evaluate-reviews.py           # Motor LLM-as-a-Judge (Pointwise com Gemini 3.1 Pro)
 │   ├── evaluate-reviews.ps1 / .sh    # Wrappers de execução da avaliação

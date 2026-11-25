@@ -5,7 +5,7 @@ Este documento apresenta os fundamentos científicos, o protocolo experimental (
 > [!IMPORTANT]
 > **Evolução Metodológica do Dataset (Fase 1 → Fase 2):**
 > - **Fase 1 — Estudo Piloto (20 PRs sintéticos no Joda-Time):** documentada nas Seções 2–5 e 7 como registro histórico. O piloto evidenciou falhas excessivamente simples e forte efeito teto em detecção e acionabilidade (`2.00 / 2.00` em C1 e C2), motivando a transição para falhas reais.
-> - **Fase 2 — Direcionamento Atual (Defeitos Reais do Defects4J):** substitui os patches sintéticos por bugs reais catalogados no benchmark **Defects4J** (*Just, Jalali & Ernst, 2014*), sem geração de mutações ou oráculos artificiais por LLM. O setup, a automação (`prepare-defects4j.py`, `validate-defects4j.py`) e o diagnóstico estrutural dos 26 bugs ativos de `Time` estão detalhados em [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md).
+> - **Fase 2 — Direcionamento Atual (Defeitos Reais do Defects4J — Amostra Oficial `n = 50`):** substitui os patches sintéticos por bugs reais catalogados no benchmark **Defects4J** (*Just, Jalali & Ernst, 2014*), sem geração de mutações ou oráculos artificiais por LLM. A amostra oficial compreende **50 casos reais elegíveis** sorteados com semente fixa (`seed = 42`, a partir de 52 elegíveis dentre 86 bugs ativos em `Time`, `Csv`, `Gson` e `JacksonCore`), estratificados principalmente por **Densidade de Chamadores** (`low`: 1, `medium`: 2–5, `high`: 6–10). O setup, a automação (`prepare-defects4j.py`, `validate-defects4j.py`, `build-defects4j-dataset.py`), o funil completo e a estratificação estão detalhados em [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md).
 > - O detalhamento técnico do analisador estático de impacto está em [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md).
 
 ---
@@ -453,16 +453,16 @@ Seguindo a taxonomia clássica de Engenharia de Software Empírica (*Wohlin et a
 ### 8.3 Validade Externa (*External Validity*)
 
 1. **Generalização entre projetos, linguagens e ecossistemas:**
-   - Os achados iniciais concentram-se em Java e na biblioteca `Time` (Joda-Time). Arquiteturas diferentes (ex.: sistemas orientados a eventos, microserviços ou linguagens dinamicamente tipadas) podem apresentar padrões distintos de acoplamento. A automação (`prepare-defects4j.py` e `validate-defects4j.py`) foi projetada de forma parametrizada (`--project`, `--source-repo`) justamente para permitir a expansão controlada para outros projetos Java do Defects4J (`Cli`, `Codec`, `Csv`, `Lang`, etc.).
+   - A amostra oficial de 50 casos cobre **4 projetos Java de ecossistemas distintos** (`Time`/Joda-Time, `Csv`/Apache Commons, `Gson`/Google e `JacksonCore`/FasterXML), mitigando a dependência de um único repositório. Ainda assim, todos pertencem à linguagem Java e a bibliotecas utilitárias/parsers; arquiteturas diferentes (ex.: sistemas orientados a eventos, microserviços ou linguagens dinamicamente tipadas) podem apresentar padrões distintos de acoplamento.
 
 2. **Condicionamento pelo critério de elegibilidade *a priori* (`callers >= 1`):**
-   - Ao restringir a avaliação C1 vs. C2 aos casos em que o CIA recupera ao menos um chamador fora do diff (ex.: 15 de 26 bugs ativos em `Time`), o experimento estima o efeito do CIA **dado que existe contexto estrutural recuperável**, e não o ganho médio sobre todos os PRs de um repositório (onde muitos defeitos são puramente locais ou bloqueados por despacho polimórfico). Para garantir transparência, todo o funil de filtragem (incluindo os casos com `0` chamadores e `Time-11` com `0` métodos mapeados) é preservado nos manifestos.
+   - Ao restringir a avaliação C1 vs. C2 aos casos em que o CIA recupera ao menos um chamador fora do diff (52 elegíveis dentre 86 bugs ativos, com amostra final de `n = 50` via `seed = 42`), o experimento estima o efeito do CIA **dado que existe contexto estrutural recuperável**, e não o ganho médio sobre todos os PRs de um repositório. A estratificação por **Densidade de Chamadores** (`low`: 18, `medium`: 21, `high`: 11) permite ainda verificar como o efeito varia conforme o volume de chamadores recuperados. Para transparência total, todo o funil de filtragem (incluindo os 34 casos excluídos por `changed = 0` ou `callers = 0` e os 2 excluídos aleatoriamente) é preservado em `dataset-50.json`.
 
 ### 8.4 Validade de Conclusão (*Conclusion Validity*)
 
 1. **Tamanho amostral e natureza ordinal das escalas:**
-   - Amostras reduzidas (como $n = 20$ na Fase 1 ou $n = 15$ isoladamente no projeto `Time`) têm poder estatístico limitado para detectar efeitos pequenos e são sensíveis a *outliers* individuais. Além disso, notas de `0` a `2` são ordinais e frequentemente violam normalidade.
-   - **Mitigações:** uso do teste não paramétrico pareado **Wilcoxon signed-rank** como referência principal (complementado por teste *t* pareado, intervalo de confiança de 95% e tamanho de efeito $d_z$), correção de Holm-Bonferroni para dimensões secundárias e expansão planejada do diagnóstico para projetos adicionais do Defects4J antes da execução final.
+   - Na Fase 1 ($n = 20$), o tamanho amostral limitou o poder estatístico para efeitos pequenos. Na Fase 2, a ampliação para **$n = 50$ casos pareados** aumenta substancialmente o poder estatístico no teste global, embora subgrupos individuais (como o estrato `high` com 11 casos) ainda exijam cautela interpretativa. Além disso, notas de `0` a `2` são ordinais e frequentemente violam normalidade.
+   - **Mitigações:** uso do teste não paramétrico pareado **Wilcoxon signed-rank** como referência principal (complementado por teste *t* pareado, intervalo de confiança de 95% e tamanho de efeito $d_z$) e correção de Holm-Bonferroni para dimensões secundárias e análises por estrato.
 
 ---
 
