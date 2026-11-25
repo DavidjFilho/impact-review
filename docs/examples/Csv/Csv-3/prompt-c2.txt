@@ -1,0 +1,183 @@
+PULL REQUEST DIFF
+
+diff --git a/src/main/java/org/apache/commons/csv/Lexer.java b/src/main/java/org/apache/commons/csv/Lexer.java
+index af99745..0a6a090 100644
+--- a/src/main/java/org/apache/commons/csv/Lexer.java
++++ b/src/main/java/org/apache/commons/csv/Lexer.java
+@@ -108,11 +108,8 @@
+             throw new IOException("EOF whilst processing escape sequence");
+         default:
+             // Now check for meta-characters
+-            if (isDelimiter(c) || isEscape(c) || isQuoteChar(c) || isCommentStart(c)) {
+                 return c;
+-            }
+             // indicate unexpected char - available from in.getLastChar()
+-            return END_OF_STREAM;
+         }
+     }
+
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+org.apache.commons.csv.Lexer#readEscape()
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/CSVLexer.java
+
+Method:
+org.apache.commons.csv.CSVLexer#parseSimpleToken(org.apache.commons.csv.Token,int)
+
+Relationship:
+CSVLexer.parseSimpleToken()
+CALLS
+Lexer.readEscape()
+
+Depth:
+1
+
+Source:
+/**
+ * Parses a simple token.
+ * <p/>
+ * Simple token are tokens which are not surrounded by encapsulators. A simple token might contain escaped
+ * delimiters (as \, or \;). The token is finished when one of the following conditions become true:
+ * <ul>
+ * <li>end of line has been reached (EORECORD)</li>
+ * <li>end of stream has been reached (EOF)</li>
+ * <li>an unescaped delimiter has been reached (TOKEN)</li>
+ * </ul>
+ *
+ * @param tkn
+ *            the current token
+ * @param c
+ *            the current character
+ * @return the filled token
+ * @throws IOException
+ *             on stream access error
+ */
+private Token parseSimpleToken(final Token tkn, int c) throws IOException {
+    // Faster to use while(true)+break than while(tkn.type == INVALID)
+    while (true) {
+        if (readEndOfLine(c)) {
+            tkn.type = EORECORD;
+            break;
+        } else if (isEndOfFile(c)) {
+            tkn.type = EOF;
+            // There is data at EOF
+            tkn.isReady = true;
+            break;
+        } else if (isDelimiter(c)) {
+            tkn.type = TOKEN;
+            break;
+        } else if (isEscape(c)) {
+            final int unescaped = readEscape();
+            if (unescaped == Constants.END_OF_STREAM) {
+                // unexpected char after escape
+                tkn.content.append((char) c).append((char) in.getLastChar());
+            } else {
+                tkn.content.append((char) unescaped);
+            }
+            // continue
+            c = in.read();
+        } else {
+            tkn.content.append((char) c);
+            // continue
+            c = in.read();
+        }
+    }
+    if (ignoreSurroundingSpaces) {
+        trimTrailingSpaces(tkn.content);
+    }
+    return tkn;
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/CSVLexer.java
+
+Method:
+org.apache.commons.csv.CSVLexer#parseEncapsulatedToken(org.apache.commons.csv.Token)
+
+Relationship:
+CSVLexer.parseEncapsulatedToken()
+CALLS
+Lexer.readEscape()
+
+Depth:
+1
+
+Source:
+/**
+ * Parses an encapsulated token.
+ * <p/>
+ * Encapsulated tokens are surrounded by the given encapsulating-string. The encapsulator itself might be included
+ * in the token using a doubling syntax (as "", '') or using escaping (as in \", \'). Whitespaces before and after
+ * an encapsulated token are ignored. The token is finished when one of the following conditions become true:
+ * <ul>
+ * <li>an unescaped encapsulator has been reached, and is followed by optional whitespace then:</li>
+ * <ul>
+ * <li>delimiter (TOKEN)</li>
+ * <li>end of line (EORECORD)</li>
+ * </ul>
+ * <li>end of stream has been reached (EOF)</li> </ul>
+ *
+ * @param tkn
+ *            the current token
+ * @return a valid token object
+ * @throws IOException
+ *             on invalid state: EOF before closing encapsulator or invalid character before delimiter or EOL
+ */
+private Token parseEncapsulatedToken(final Token tkn) throws IOException {
+    // save current line number in case needed for IOE
+    final long startLineNumber = getLineNumber();
+    int c;
+    while (true) {
+        c = in.read();
+        if (isEscape(c)) {
+            final int unescaped = readEscape();
+            if (unescaped == Constants.END_OF_STREAM) {
+                // unexpected char after escape
+                tkn.content.append((char) c).append((char) in.getLastChar());
+            } else {
+                tkn.content.append((char) unescaped);
+            }
+        } else if (isQuoteChar(c)) {
+            if (isQuoteChar(in.lookAhead())) {
+                // double or escaped encapsulator -> add single encapsulator to token
+                c = in.read();
+                tkn.content.append((char) c);
+            } else {
+                // token finish mark (encapsulator) reached: ignore whitespace till delimiter
+                while (true) {
+                    c = in.read();
+                    if (isDelimiter(c)) {
+                        tkn.type = TOKEN;
+                        return tkn;
+                    } else if (isEndOfFile(c)) {
+                        tkn.type = EOF;
+                        // There is data at EOF
+                        tkn.isReady = true;
+                        return tkn;
+                    } else if (readEndOfLine(c)) {
+                        tkn.type = EORECORD;
+                        return tkn;
+                    } else if (!isWhitespace(c)) {
+                        // error invalid char between token and next delimiter
+                        throw new IOException("(line " + getLineNumber() + ") invalid char between encapsulated token and delimiter");
+                    }
+                }
+            }
+        } else if (isEndOfFile(c)) {
+            // error condition (end of file before end of token)
+            throw new IOException("(startline " + startLineNumber + ") EOF reached before encapsulated token finished");
+        } else {
+            // consume character
+            tkn.content.append((char) c);
+        }
+    }
+}
+
+Review the change and identify concrete problems.

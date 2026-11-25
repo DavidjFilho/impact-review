@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "src/main/java/org/joda/time/base/BaseSingleFieldPeriod.java",
+    "line" : 106,
+    "message" : "Changing the reference instant from START_1972 (2 years after the epoch) to 0L alters the calculation of the single‑field period, causing off‑by‑two‑year errors for dates before 1972 and potentially incorrect results for all dates due to DST/chronology handling.",
+    "reasoning" : "The original code used a fixed instant START_1972 (2 * 365 * 86400 * 1000 ms) when calling chrono.get(...). The new code replaces this with 0L. The reference instant is used to compute field differences independent of the actual start/end values; shifting it changes the semantics and can produce wrong period values, especially for dates prior to 1972 or when chronology rules depend on the base instant.",
+    "suggestion" : "Restore the original START_1972 constant or compute an appropriate reference instant that preserves the original semantics (e.g., keep START_1972 or use a chronologically safe epoch). If the constant is unnecessary, ensure the new reference instant yields identical results for all supported chronologies and date ranges, adding tests for edge cases such as dates before 1972.",
+    "related_method" : "BaseSingleFieldPeriod#getPeriodBetween(2)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3396,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 1133,
+    "inputTokens" : 838,
+    "outputTokens" : 861
+  }
+}

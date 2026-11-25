@@ -1,0 +1,30 @@
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+org.apache.commons.csv.CSVRecord#putIn(java.util.Map)
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/CSVRecord.java
+
+Method:
+org.apache.commons.csv.CSVRecord#toMap()
+
+Relationship:
+CSVRecord.toMap()
+CALLS
+CSVRecord.putIn()
+
+Depth:
+1
+
+Source:
+/**
+ * Copies this record into a new Map. The new map is not connect
+ *
+ * @return A new Map. The map is empty if the record has no headers.
+ */
+public Map<String, String> toMap() {
+    return putIn(new HashMap<String, String>(values.length));
+}

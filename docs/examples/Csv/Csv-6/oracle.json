@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Csv-6",
+  "project": "Csv",
+  "bug_id": 6,
+  "stratification": {
+    "caller_density": "low",
+    "caller_density_label": "Baixa (1 chamador)",
+    "impacted_callers_count": 1,
+    "impacted_limit_reached": false,
+    "patch_change_type": "deletion_only",
+    "file_scope": "single_file",
+    "trigger_symptom": "parsing_bounds_or_domain_exception"
+  },
+  "provenance": {
+    "revision_fixed": "9f03b06a1ec8cb2cb64aec6068d2a6c1f663fbc9",
+    "revision_buggy_upstream": "a84668e0eafc96b88fe133cf4225a586986a5255",
+    "base_commit_fixed": "9f03b06a1ec8cb2cb64aec6068d2a6c1f663fbc9",
+    "head_commit_buggy": "e9fc39d2ccadccab5f07d1c2a138455809dec465",
+    "report_id": "CSV-111",
+    "report_url": "https://issues.apache.org/jira/browse/CSV-111",
+    "patch_path": "data/defects4j/framework/projects/Csv/patches/6.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Csv/trigger_tests/6"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "[CSV-111] CSVRecord.toMap() fails if row length shorter than header length.\n\ngit-svn-id: https://svn.apache.org/repos/asf/commons/proper/csv/trunk@1589281 13f79535-47bb-0310-9956-ffa450edef68",
+    "java_files_changed": 1,
+    "patch_lines_added": 0,
+    "patch_lines_removed": 2,
+    "changed_method_ids": [
+      "org.apache.commons.csv.CSVRecord#putIn(java.util.Map)"
+    ],
+    "impacted_method_ids": [
+      "org.apache.commons.csv.CSVRecord#toMap()"
+    ],
+    "relevant_edges_resolved": 1,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 1,
+    "trigger_tests": [
+      {
+        "test_name": "org.apache.commons.csv.CSVRecordTest::testToMapWithShortRecord",
+        "exception_type": "java.lang.ArrayIndexOutOfBoundsException",
+        "exception_simple_name": "ArrayIndexOutOfBoundsException",
+        "message": "2",
+        "stack_trace_head": [
+          "at org.apache.commons.csv.CSVRecord.putIn(CSVRecord.java:182)",
+          "at org.apache.commons.csv.CSVRecord.toMap(CSVRecord.java:212)",
+          "at org.apache.commons.csv.CSVRecordTest.testToMapWithShortRecord(CSVRecordTest.java:167)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-csv/Csv-6",
+    "dry_run_output_dir": "output/defects4j-csv/Csv-6"
+  }
+}

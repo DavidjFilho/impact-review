@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/util/TextBuffer.java",
+    "line" : 585,
+    "message" : "expandCurrentSegment can shrink the internal buffer after it has grown beyond MAX_SEGMENT_LEN, truncating data.",
+    "reasoning" : "The new implementation computes newLen as (len == MAX_SEGMENT_LEN) ? MAX_SEGMENT_LEN+1 : Math.min(MAX_SEGMENT_LEN, len + (len >> 1)). If the current length len is greater than MAX_SEGMENT_LEN (e.g., after the first overflow to MAX_SEGMENT_LEN+1), the else branch selects Math.min(MAX_SEGMENT_LEN, …) which yields MAX_SEGMENT_LEN, a value smaller than the current len, causing Arrays.copyOf to truncate the array and lose characters. This regression can corrupt field name parsing in UTF8StreamJsonParser.addName which relies on expandCurrentSegment to only increase capacity.",
+    "suggestion" : "Ensure newLen is always greater than the current length. For example:\n```\nfinal int len = _currentSegment.length;\nint newLen;\nif (len >= MAX_SEGMENT_LEN) {\n    // continue growing, but stay within reasonable limits\n    newLen = len + (len >> 2); // 25% growth like the original fallback\n} else {\n    newLen = len + (len >> 1); // 50% growth\n    if (newLen > MAX_SEGMENT_LEN) {\n        newLen = MAX_SEGMENT_LEN;\n    }\n}\n_currentSegment = Arrays.copyOf(_currentSegment, newLen);\nreturn _currentSegment;\n```",
+    "related_method" : "com.fasterxml.jackson.core.util.TextBuffer#expandCurrentSegment()"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 5526,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 5720,
+    "inputTokens" : 2104,
+    "outputTokens" : 1938
+  }
+}

@@ -1,0 +1,8 @@
+[ {
+  "id" : "com.fasterxml.jackson.core.util.TextBuffer#expandCurrentSegment()",
+  "file" : "src/main/java/com/fasterxml/jackson/core/util/TextBuffer.java",
+  "beginLine" : 580,
+  "endLine" : 588,
+  "signature" : "public char[] expandCurrentSegment()",
+  "source" : "/**\n * Method called to expand size of the current segment, to\n * accommodate for more contiguous content. Usually only\n * used when parsing tokens like names if even then.\n */\npublic char[] expandCurrentSegment() {\n    final char[] curr = _currentSegment;\n    // Let's grow by 50% by default\n    final int len = curr.length;\n    // but above intended maximum, slow to increase by 25%\n    int newLen = (len == MAX_SEGMENT_LEN) ? (MAX_SEGMENT_LEN + 1) : Math.min(MAX_SEGMENT_LEN, len + (len >> 1));\n    return (_currentSegment = Arrays.copyOf(curr, newLen));\n}"
+} ]

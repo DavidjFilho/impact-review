@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/util/TextBuffer.java",
+    "line" : 587,
+    "message" : "When the current segment length exceeds MAX_SEGMENT_LEN, the new growth logic can shrink the buffer, truncating existing characters.",
+    "reasoning" : "The new code computes newLen as Math.min(MAX_SEGMENT_LEN, len + (len >> 1)). If len > MAX_SEGMENT_LEN, Math.min returns MAX_SEGMENT_LEN, which is smaller than len, causing Arrays.copyOf to create a smaller array and lose data. The original implementation always increased the size (len + len/4) when newLen would exceed the max, avoiding truncation.",
+    "suggestion" : "Change the growth logic to ensure newLen is never less than len, e.g.,\n```\nint newLen;\nif (len >= MAX_SEGMENT_LEN) {\n    newLen = len + (len >> 2); // grow by 25%\n} else {\n    newLen = Math.min(MAX_SEGMENT_LEN, len + (len >> 1));\n}\n```\nor simply restore the original conditional growth code.",
+    "related_method" : null
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3878,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 905,
+    "inputTokens" : 780,
+    "outputTokens" : 1141
+  }
+}

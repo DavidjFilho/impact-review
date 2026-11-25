@@ -1,0 +1,33 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "JodaTime/src/main/java/org/joda/time/DateTimeZone.java",
+    "line" : 562,
+    "message" : "Removed identity mappings for short IDs (\"WET\", \"CET\", \"MET\", \"ECT\", \"EET\") which were previously returned unchanged, causing lookups for these IDs to now return null or a different zone.",
+    "reasoning" : "The diff deletes map.put(\"WET\", \"WET\"); map.put(\"CET\", \"CET\"); map.put(\"MET\", \"CET\"); map.put(\"ECT\", \"CET\"); map.put(\"EET\", \"EET\"); without adding replacements for \"CET\" and \"MET\", so callers that rely on these short IDs will no longer resolve correctly.",
+    "suggestion" : "Re‑introduce appropriate mappings for the removed IDs, e.g., map.put(\"WET\", \"Europe/London\"); map.put(\"CET\", \"Europe/Paris\"); map.put(\"MET\", \"Europe/Paris\"); map.put(\"ECT\", \"Europe/Paris\"); map.put(\"EET\", \"Europe/Bucharest\"); or keep the original identity mappings if that behavior is required.",
+    "related_method" : "DateTimeZone#forID(int)"
+  }, {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "JodaTime/src/main/java/org/joda/time/DateTimeZone.java",
+    "line" : 585,
+    "message" : "The new mapping \"MET\" → \"Asia/Tehran\" is semantically incorrect; \"MET\" historically stands for Middle European Time, not Iran time.",
+    "reasoning" : "The diff adds map.put(\"MET\", \"Asia/Tehran\"); replacing the previous mapping (which was an alias to CET). This changes the meaning of the short ID and will return a zone with a completely different offset and DST rules, breaking callers that expect European time.",
+    "suggestion" : "Replace the incorrect mapping with a correct European zone, e.g., map.put(\"MET\", \"Europe/Paris\"); or keep the original alias to CET.",
+    "related_method" : "DateTimeZone#forID(int)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 4135,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 2208,
+    "inputTokens" : 1166,
+    "outputTokens" : 1415
+  }
+}

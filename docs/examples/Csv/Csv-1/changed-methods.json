@@ -1,0 +1,8 @@
+[ {
+  "id" : "org.apache.commons.csv.ExtendedBufferedReader#read()",
+  "file" : "src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java",
+  "beginLine" : 55,
+  "endLine" : 63,
+  "signature" : "public int read() throws IOException",
+  "source" : "@Override\npublic int read() throws IOException {\n    int current = super.read();\n    if (current == '\\n') {\n        lineCounter++;\n    }\n    lastChar = current;\n    return lastChar;\n}"
+} ]

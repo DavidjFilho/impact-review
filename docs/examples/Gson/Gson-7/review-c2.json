@@ -1,0 +1,33 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+    "line" : 951,
+    "message" : "Removed handling of PEEKED_UNQUOTED in nextLong(), causing unquoted numeric strings to be rejected in lenient mode.",
+    "reasoning" : "The diff deletes the block that checks for PEEKED_UNQUOTED and calls nextUnquotedValue() before parsing. Without this, peekedString remains null for unquoted values and Long.parseLong(null) throws NumberFormatException, breaking lenient parsing behavior expected by callers such as Gson#read(JsonReader) and TypeAdapters.",
+    "suggestion" : "Re‑introduce the PEEKED_UNQUOTED case: if (p == PEEKED_UNQUOTED) { peekedString = nextUnquotedValue(); } before parsing, matching the original implementation.",
+    "related_method" : "JsonReader#nextLong()"
+  }, {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+    "line" : 1183,
+    "message" : "Removed handling of PEEKED_UNQUOTED in nextInt(), causing unquoted numeric strings to be rejected in lenient mode.",
+    "reasoning" : "Similar to nextLong(), the diff deletes the PEEKED_UNQUOTED branch. When the reader encounters an unquoted numeric string in lenient mode, peekedString stays null and Integer.parseInt(null) throws NumberFormatException, breaking callers that rely on lenient parsing (e.g., TypeAdapters reading BitSet, Number adapters).",
+    "suggestion" : "Add back the PEEKED_UNQUOTED case: if (p == PEEKED_UNQUOTED) { peekedString = nextUnquotedValue(); } before parsing, restoring original behavior.",
+    "related_method" : "JsonReader#nextInt()"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 4137,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 14447,
+    "inputTokens" : 3668,
+    "outputTokens" : 1328
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "src/main/java/org/apache/commons/csv/CSVRecord.java",
+    "line" : 182,
+    "message" : "Removed bounds check on column index, causing ArrayIndexOutOfBoundsException when a header maps to a column beyond the record's value array.",
+    "reasoning" : "The original code guarded `if (col < values.length)` before accessing `values[col]`. The new version unconditionally accesses `values[col]`. If `mapping` contains an entry with an index >= `values.length`, the method will now throw, whereas previously it silently ignored the entry. The caller `CSVRecord.toMap()` relies on the previous safe behavior.",
+    "suggestion" : "Re‑introduce the bounds check or handle out‑of‑range indices gracefully, e.g., skip the entry or put a null value, to preserve the original contract.",
+    "related_method" : "CSVRecord#toMap()"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 1628,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 1259,
+    "inputTokens" : 860,
+    "outputTokens" : 471
+  }
+}

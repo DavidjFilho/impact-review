@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "CONTRACT",
+    "file" : "src/main/java/org/joda/time/Period.java",
+    "line" : 1628,
+    "message" : "Normalization now ignores PeriodType support checks for years and months, violating the contract that unsupported fields should cause an exception.",
+    "reasoning" : "Original code conditionally added years/months only if type.isSupported(DurationFieldType.YEARS_TYPE) / MONTHS_TYPE and threw UnsupportedOperationException when unsupported fields remained. New code unconditionally adds years and months via withYears/withMonths, removing those checks and the exception path.",
+    "suggestion" : "Reintroduce the type.isSupported checks and retain the UnsupportedOperationException when the PeriodType does not support years or months but the period contains such amounts, or document the changed behavior clearly.",
+    "related_method" : "Period#normalize(0)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 4207,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 1579,
+    "inputTokens" : 905,
+    "outputTokens" : 1009
+  }
+}

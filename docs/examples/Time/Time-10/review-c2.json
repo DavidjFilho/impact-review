@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "src/main/java/org/joda/time/base/BaseSingleFieldPeriod.java",
+    "line" : 103,
+    "message" : "Changing the reference instant from START_1972 (2 years after epoch) to 0L alters the calculation of periods for partials that represent dates before 1970, potentially yielding incorrect results for days, weeks, months, years, etc.",
+    "reasoning" : "The original code used a constant START_1972 (2 * 365 * 86400 * 1000) when calling chrono.get(zeroInstance, chrono.set(start, START_1972), chrono.set(end, START_1972)). The diff replaces it with chrono.set(start, 0L) and chrono.set(end, 0L). The reference instant is used to fill missing fields of the partials; using an epoch at 1970 can produce negative millisecond values for dates before 1970, which may affect field calculations (e.g., week‑year, month‑year) and lead to wrong period values. All callers (Days.daysBetween, Hours.hoursBetween, Minutes.minutesBetween, Months.monthsBetween, Seconds.secondsBetween, Weeks.weeksBetween, Years.yearsBetween) rely on this method for partials not covered by the fast‑path, so they may now return incorrect amounts for dates prior to 1970.",
+    "suggestion" : "Restore the original behavior by re‑introducing the START_1972 constant and using it in the chrono.set calls, or choose a reference instant that is safely after the earliest supported year for all chronologies (e.g., 1972-01-01) and document the reason.",
+    "related_method" : "BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 4352,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 10036,
+    "inputTokens" : 2903,
+    "outputTokens" : 1528
+  }
+}

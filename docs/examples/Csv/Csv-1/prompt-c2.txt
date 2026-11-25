@@ -1,0 +1,352 @@
+PULL REQUEST DIFF
+
+diff --git a/src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java b/src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java
+index 219fe68..563ece1 100644
+--- a/src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java
++++ b/src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java
+@@ -55,7 +55,7 @@
+     @Override
+     public int read() throws IOException {
+         int current = super.read();
+-        if (current == '\r' || (current == '\n' && lastChar != '\r')) {
++        if (current == '\n') {
+             lineCounter++;
+         }
+         lastChar = current;
+
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+org.apache.commons.csv.ExtendedBufferedReader#read()
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/CSVLexer.java
+
+Method:
+org.apache.commons.csv.CSVLexer#nextToken(org.apache.commons.csv.Token)
+
+Relationship:
+CSVLexer.nextToken()
+CALLS
+ExtendedBufferedReader.read()
+CSVLexer.nextToken()
+CALLS
+Lexer.isEndOfLine()
+CSVLexer.nextToken()
+CALLS
+CSVLexer.nextToken()
+CSVLexer.nextToken()
+CALLS
+CSVLexer.encapsulatedTokenLexer()
+CSVLexer.nextToken()
+CALLS
+CSVLexer.simpleTokenLexer()
+
+Depth:
+1
+
+Source:
+/**
+ * Returns the next token.
+ * <p/>
+ * A token corresponds to a term, a record change or an end-of-file indicator.
+ *
+ * @param tkn an existing Token object to reuse. The caller is responsible to initialize the Token.
+ * @return the next token found
+ * @throws java.io.IOException on stream access error
+ */
+@Override
+Token nextToken(Token tkn) throws IOException {
+    // get the last read char (required for empty line detection)
+    int lastChar = in.readAgain();
+    //  read the next char and set eol
+    /* note: unfortunately isEndOfLine may consumes a character silently.
+        *       this has no effect outside of the method. so a simple workaround
+        *       is to call 'readAgain' on the stream...
+        */
+    int c = in.read();
+    boolean eol = isEndOfLine(c);
+    c = in.readAgain();
+    //  empty line detection: eol AND (last char was EOL or beginning)
+    if (emptyLinesIgnored) {
+        while (eol && (lastChar == '\n' || lastChar == '\r' || lastChar == ExtendedBufferedReader.UNDEFINED) && !isEndOfFile(lastChar)) {
+            // go on char ahead ...
+            lastChar = c;
+            c = in.read();
+            eol = isEndOfLine(c);
+            c = in.readAgain();
+            // reached end of file without any content (empty line at the end)
+            if (isEndOfFile(c)) {
+                tkn.type = EOF;
+                // don't set tkn.isReady here because no content
+                return tkn;
+            }
+        }
+    }
+    // did we reach eof during the last iteration already ? EOF
+    if (isEndOfFile(lastChar) || (!isDelimiter(lastChar) && isEndOfFile(c))) {
+        tkn.type = EOF;
+        // don't set tkn.isReady here because no content
+        return tkn;
+    }
+    //  important: make sure a new char gets consumed in each iteration
+    while (tkn.type == INVALID) {
+        // ignore whitespaces at beginning of a token
+        if (surroundingSpacesIgnored) {
+            while (isWhitespace(c) && !eol) {
+                c = in.read();
+                eol = isEndOfLine(c);
+            }
+        }
+        // ok, start of token reached: comment, encapsulated, or token
+        if (isCommentStart(c)) {
+            // ignore everything till end of line and continue (incr linecount)
+            in.readLine();
+            tkn = nextToken(tkn.reset());
+        } else if (isDelimiter(c)) {
+            // empty token return TOKEN("")
+            tkn.type = TOKEN;
+        } else if (eol) {
+            // empty token return EORECORD("")
+            //noop: tkn.content.append("");
+            tkn.type = EORECORD;
+        } else if (isEncapsulator(c)) {
+            // consume encapsulated token
+            encapsulatedTokenLexer(tkn, c);
+        } else if (isEndOfFile(c)) {
+            // end of file return EOF()
+            //noop: tkn.content.append("");
+            tkn.type = EOF;
+            // there is data at EOF
+            tkn.isReady = true;
+        } else {
+            // next token must be a simple token
+            // add removed blanks when not ignoring whitespace chars...
+            simpleTokenLexer(tkn, c);
+        }
+    }
+    return tkn;
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/CSVLexer.java
+
+Method:
+org.apache.commons.csv.CSVLexer#simpleTokenLexer(org.apache.commons.csv.Token,int)
+
+Relationship:
+CSVLexer.simpleTokenLexer()
+CALLS
+Lexer.isEndOfLine()
+CSVLexer.simpleTokenLexer()
+CALLS
+Lexer.readEscape()
+CSVLexer.simpleTokenLexer()
+CALLS
+ExtendedBufferedReader.read()
+
+Depth:
+1
+
+Source:
+/**
+ * A simple token lexer
+ * <p/>
+ * Simple token are tokens which are not surrounded by encapsulators.
+ * A simple token might contain escaped delimiters (as \, or \;). The
+ * token is finished when one of the following conditions become true:
+ * <ul>
+ *   <li>end of line has been reached (EORECORD)</li>
+ *   <li>end of stream has been reached (EOF)</li>
+ *   <li>an unescaped delimiter has been reached (TOKEN)</li>
+ * </ul>
+ *
+ * @param tkn the current token
+ * @param c   the current character
+ * @return the filled token
+ * @throws IOException on stream access error
+ */
+private Token simpleTokenLexer(Token tkn, int c) throws IOException {
+    while (true) {
+        if (isEndOfLine(c)) {
+            // end of record
+            tkn.type = EORECORD;
+            break;
+        } else if (isEndOfFile(c)) {
+            // end of file
+            tkn.type = EOF;
+            // There is data at EOF
+            tkn.isReady = true;
+            break;
+        } else if (isDelimiter(c)) {
+            // end of token
+            tkn.type = TOKEN;
+            break;
+        } else if (isEscape(c)) {
+            tkn.content.append((char) readEscape(c));
+        } else {
+            tkn.content.append((char) c);
+        }
+        c = in.read();
+    }
+    if (surroundingSpacesIgnored) {
+        trimTrailingSpaces(tkn.content);
+    }
+    return tkn;
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/CSVLexer.java
+
+Method:
+org.apache.commons.csv.CSVLexer#encapsulatedTokenLexer(org.apache.commons.csv.Token,int)
+
+Relationship:
+CSVLexer.encapsulatedTokenLexer()
+CALLS
+ExtendedBufferedReader.read()
+CSVLexer.encapsulatedTokenLexer()
+CALLS
+Lexer.readEscape()
+CSVLexer.encapsulatedTokenLexer()
+CALLS
+Lexer.isEndOfLine()
+
+Depth:
+1
+
+Source:
+/**
+ * An encapsulated token lexer
+ * <p/>
+ * Encapsulated tokens are surrounded by the given encapsulating-string.
+ * The encapsulator itself might be included in the token using a
+ * doubling syntax (as "", '') or using escaping (as in \", \').
+ * Whitespaces before and after an encapsulated token are ignored.
+ *
+ * @param tkn the current token
+ * @param c   the current character
+ * @return a valid token object
+ * @throws IOException on invalid state
+ */
+private Token encapsulatedTokenLexer(Token tkn, int c) throws IOException {
+    // save current line
+    int startLineNumber = getLineNumber();
+    // ignore the given delimiter
+    // assert c == delimiter;
+    while (true) {
+        c = in.read();
+        if (isEscape(c)) {
+            tkn.content.append((char) readEscape(c));
+        } else if (isEncapsulator(c)) {
+            if (isEncapsulator(in.lookAhead())) {
+                // double or escaped encapsulator -> add single encapsulator to token
+                c = in.read();
+                tkn.content.append((char) c);
+            } else {
+                // token finish mark (encapsulator) reached: ignore whitespace till delimiter
+                while (true) {
+                    c = in.read();
+                    if (isDelimiter(c)) {
+                        tkn.type = TOKEN;
+                        return tkn;
+                    } else if (isEndOfFile(c)) {
+                        tkn.type = EOF;
+                        // There is data at EOF
+                        tkn.isReady = true;
+                        return tkn;
+                    } else if (isEndOfLine(c)) {
+                        // ok eo token reached
+                        tkn.type = EORECORD;
+                        return tkn;
+                    } else if (!isWhitespace(c)) {
+                        // error invalid char between token and next delimiter
+                        throw new IOException("(line " + getLineNumber() + ") invalid char between encapsulated token and delimiter");
+                    }
+                }
+            }
+        } else if (isEndOfFile(c)) {
+            // error condition (end of file before end of token)
+            throw new IOException("(startline " + startLineNumber + ") EOF reached before encapsulated token finished");
+        } else {
+            // consume character
+            tkn.content.append((char) c);
+        }
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/Lexer.java
+
+Method:
+org.apache.commons.csv.Lexer#readEscape(int)
+
+Relationship:
+Lexer.readEscape()
+CALLS
+ExtendedBufferedReader.read()
+
+Depth:
+1
+
+Source:
+int readEscape(int c) throws IOException {
+    // assume c is the escape char (normally a backslash)
+    c = in.read();
+    switch(c) {
+        case 'r':
+            return '\r';
+        case 'n':
+            return '\n';
+        case 't':
+            return '\t';
+        case 'b':
+            return '\b';
+        case 'f':
+            return '\f';
+        default:
+            return c;
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/apache/commons/csv/Lexer.java
+
+Method:
+org.apache.commons.csv.Lexer#isEndOfLine(int)
+
+Relationship:
+Lexer.isEndOfLine()
+CALLS
+ExtendedBufferedReader.read()
+
+Depth:
+1
+
+Source:
+/**
+ * Greedy - accepts \n, \r and \r\n
+ * This checker consumes silently the second control-character...
+ *
+ * @return true if the given character is a line-terminator
+ */
+boolean isEndOfLine(int c) throws IOException {
+    // check if we have \r\n...
+    if (c == '\r' && in.lookAhead() == '\n') {
+        // note: does not change c outside of this method !!
+        c = in.read();
+    }
+    return (c == '\n' || c == '\r');
+}
+
+Review the change and identify concrete problems.

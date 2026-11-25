@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+    "line" : 571,
+    "message" : "Added checkLenient() for top‑level quoted and unquoted literals makes JsonReader reject valid non‑lenient JSON documents that consist of a primitive value.",
+    "reasoning" : "The diff inserts `if (stackSize == 1) { checkLenient(); }` before returning PEEKED_DOUBLE_QUOTED and also after the default case before calling peekKeyword(). When stackSize == 1 the reader is at the root of the document. In non‑lenient mode (default) `checkLenient()` throws, causing reads of top‑level strings, numbers, booleans or null to fail, whereas the original implementation allowed such values.",
+    "suggestion" : "Remove the added `checkLenient()` calls for `stackSize == 1`, or change the condition to only enforce leniency for disallowed constructs, preserving the original ability to read top‑level primitive JSON values.",
+    "related_method" : "com.google.gson.stream.JsonReader#doPeek()"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 6552,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 14844,
+    "inputTokens" : 4291,
+    "outputTokens" : 1907
+  }
+}

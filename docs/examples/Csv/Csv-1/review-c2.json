@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "MEDIUM",
+    "category" : "BUG",
+    "file" : "src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java",
+    "line" : 58,
+    "message" : "Line counter no longer increments on carriage return characters, breaking line number tracking for CR‑only line endings.",
+    "reasoning" : "The original implementation incremented lineCounter when current == '\\r' or when current == '\\n' and the previous character was not '\\r', correctly handling CR, LF, and CRLF. The new code only increments when current == '\\n', so lines ending with '\\r' are ignored, causing incorrect line numbers in callers such as CSVLexer (e.g., error messages that use getLineNumber).",
+    "suggestion" : "Restore the original condition or add a check for '\\r' that does not double‑count CRLF, e.g.,\n```java\nif (current == '\\r' || (current == '\\n' && lastChar != '\\r')) {\n    lineCounter++;\n}\n```",
+    "related_method" : "org.apache.commons.csv.CSVLexer#encapsulatedTokenLexer(org.apache.commons.csv.Token,int)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2973,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 10227,
+    "inputTokens" : 2937,
+    "outputTokens" : 918
+  }
+}

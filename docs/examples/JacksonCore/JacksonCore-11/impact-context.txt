@@ -1,0 +1,170 @@
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#_verifySharing()
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java
+
+Method:
+com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int)
+
+Relationship:
+ByteQuadsCanonicalizer.addName()
+CALLS
+ByteQuadsCanonicalizer._verifySharing()
+
+Depth:
+1
+
+Source:
+/*
+    /**********************************************************
+    /* API, mutators
+    /**********************************************************
+     */
+public String addName(String name, int q1) {
+    _verifySharing();
+    if (_intern) {
+        name = InternCache.instance.intern(name);
+    }
+    int offset = _findOffsetForAdd(calcHash(q1));
+    _hashArea[offset] = q1;
+    _hashArea[offset + 3] = 1;
+    _names[offset >> 2] = name;
+    ++_count;
+    _verifyNeedForRehash();
+    return name;
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java
+
+Method:
+com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int,int)
+
+Relationship:
+ByteQuadsCanonicalizer.addName()
+CALLS
+ByteQuadsCanonicalizer._verifySharing()
+
+Depth:
+1
+
+Source:
+public String addName(String name, int q1, int q2) {
+    _verifySharing();
+    if (_intern) {
+        name = InternCache.instance.intern(name);
+    }
+    int hash = (q2 == 0) ? calcHash(q1) : calcHash(q1, q2);
+    int offset = _findOffsetForAdd(hash);
+    _hashArea[offset] = q1;
+    _hashArea[offset + 1] = q2;
+    _hashArea[offset + 3] = 2;
+    _names[offset >> 2] = name;
+    ++_count;
+    _verifyNeedForRehash();
+    return name;
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java
+
+Method:
+com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int,int,int)
+
+Relationship:
+ByteQuadsCanonicalizer.addName()
+CALLS
+ByteQuadsCanonicalizer._verifySharing()
+
+Depth:
+1
+
+Source:
+public String addName(String name, int q1, int q2, int q3) {
+    _verifySharing();
+    if (_intern) {
+        name = InternCache.instance.intern(name);
+    }
+    int offset = _findOffsetForAdd(calcHash(q1, q2, q3));
+    _hashArea[offset] = q1;
+    _hashArea[offset + 1] = q2;
+    _hashArea[offset + 2] = q3;
+    _hashArea[offset + 3] = 3;
+    _names[offset >> 2] = name;
+    ++_count;
+    _verifyNeedForRehash();
+    return name;
+}
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java
+
+Method:
+com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int[],int)
+
+Relationship:
+ByteQuadsCanonicalizer.addName()
+CALLS
+ByteQuadsCanonicalizer._verifySharing()
+
+Depth:
+1
+
+Source:
+public String addName(String name, int[] q, int qlen) {
+    _verifySharing();
+    if (_intern) {
+        name = InternCache.instance.intern(name);
+    }
+    int offset;
+    switch(qlen) {
+        case 1:
+            {
+                offset = _findOffsetForAdd(calcHash(q[0]));
+                _hashArea[offset] = q[0];
+                _hashArea[offset + 3] = 1;
+            }
+            break;
+        case 2:
+            {
+                offset = _findOffsetForAdd(calcHash(q[0], q[1]));
+                _hashArea[offset] = q[0];
+                _hashArea[offset + 1] = q[1];
+                _hashArea[offset + 3] = 2;
+            }
+            break;
+        case 3:
+            {
+                offset = _findOffsetForAdd(calcHash(q[0], q[1], q[2]));
+                _hashArea[offset] = q[0];
+                _hashArea[offset + 1] = q[1];
+                _hashArea[offset + 2] = q[2];
+                _hashArea[offset + 3] = 3;
+            }
+            break;
+        default:
+            final int hash = calcHash(q, qlen);
+            offset = _findOffsetForAdd(hash);
+            _hashArea[offset] = hash;
+            int longStart = _appendLongName(q, qlen);
+            _hashArea[offset + 1] = longStart;
+            _hashArea[offset + 3] = qlen;
+    }
+    // plus add the actual String
+    _names[offset >> 2] = name;
+    // and finally; see if we really should rehash.
+    ++_count;
+    _verifyNeedForRehash();
+    return name;
+}

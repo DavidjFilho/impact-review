@@ -1,0 +1,15 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3992,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 740,
+    "inputTokens" : 720,
+    "outputTokens" : 1842
+  }
+}

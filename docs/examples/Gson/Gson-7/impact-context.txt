@@ -1,0 +1,457 @@
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+com.google.gson.stream.JsonReader#nextLong()
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/Gson.java
+
+Method:
+com.google.gson.Gson.Anonymous6#read(com.google.gson.stream.JsonReader)
+
+Relationship:
+Anonymous6.read()
+CALLS
+JsonReader.nextLong()
+
+Depth:
+1
+
+Source:
+@Override
+public Number read(JsonReader in) throws IOException {
+    if (in.peek() == JsonToken.NULL) {
+        in.nextNull();
+        return null;
+    }
+    return in.nextLong();
+}
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/internal/bind/TypeAdapters.java
+
+Method:
+com.google.gson.internal.bind.TypeAdapters.Anonymous11#read(com.google.gson.stream.JsonReader)
+
+Relationship:
+Anonymous11.read()
+CALLS
+JsonReader.nextLong()
+
+Depth:
+1
+
+Source:
+@Override
+public Number read(JsonReader in) throws IOException {
+    if (in.peek() == JsonToken.NULL) {
+        in.nextNull();
+        return null;
+    }
+    try {
+        return in.nextLong();
+    } catch (NumberFormatException e) {
+        throw new JsonSyntaxException(e);
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+metrics/src/main/java/com/google/gson/metrics/BagOfPrimitivesDeserializationBenchmark.java
+
+Method:
+com.google.gson.metrics.BagOfPrimitivesDeserializationBenchmark#timeBagOfPrimitivesStreaming(int)
+
+Relationship:
+BagOfPrimitivesDeserializationBenchmark.timeBagOfPrimitivesStreaming()
+CALLS
+JsonReader.nextLong()
+BagOfPrimitivesDeserializationBenchmark.timeBagOfPrimitivesStreaming()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+/**
+ * Benchmark to measure deserializing objects by hand
+ */
+public void timeBagOfPrimitivesStreaming(int reps) throws IOException {
+    for (int i = 0; i < reps; ++i) {
+        StringReader reader = new StringReader(json);
+        JsonReader jr = new JsonReader(reader);
+        jr.beginObject();
+        long longValue = 0;
+        int intValue = 0;
+        boolean booleanValue = false;
+        String stringValue = null;
+        while (jr.hasNext()) {
+            String name = jr.nextName();
+            if (name.equals("longValue")) {
+                longValue = jr.nextLong();
+            } else if (name.equals("intValue")) {
+                intValue = jr.nextInt();
+            } else if (name.equals("booleanValue")) {
+                booleanValue = jr.nextBoolean();
+            } else if (name.equals("stringValue")) {
+                stringValue = jr.nextString();
+            } else {
+                throw new IOException("Unexpected name: " + name);
+            }
+        }
+        jr.endObject();
+        new BagOfPrimitives(longValue, intValue, booleanValue, stringValue);
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+metrics/src/main/java/com/google/gson/metrics/BagOfPrimitivesDeserializationBenchmark.java
+
+Method:
+com.google.gson.metrics.BagOfPrimitivesDeserializationBenchmark#timeBagOfPrimitivesReflectionStreaming(int)
+
+Relationship:
+BagOfPrimitivesDeserializationBenchmark.timeBagOfPrimitivesReflectionStreaming()
+CALLS
+JsonReader.nextLong()
+BagOfPrimitivesDeserializationBenchmark.timeBagOfPrimitivesReflectionStreaming()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+/**
+ * This benchmark measures the ideal Gson performance: the cost of parsing a JSON stream and
+ * setting object values by reflection. We should strive to reduce the discrepancy between this
+ * and {@link #timeBagOfPrimitivesDefault(int)} .
+ */
+public void timeBagOfPrimitivesReflectionStreaming(int reps) throws Exception {
+    for (int i = 0; i < reps; ++i) {
+        StringReader reader = new StringReader(json);
+        JsonReader jr = new JsonReader(reader);
+        jr.beginObject();
+        BagOfPrimitives bag = new BagOfPrimitives();
+        while (jr.hasNext()) {
+            String name = jr.nextName();
+            for (Field field : BagOfPrimitives.class.getDeclaredFields()) {
+                if (field.getName().equals(name)) {
+                    Class<?> fieldType = field.getType();
+                    if (fieldType.equals(long.class)) {
+                        field.setLong(bag, jr.nextLong());
+                    } else if (fieldType.equals(int.class)) {
+                        field.setInt(bag, jr.nextInt());
+                    } else if (fieldType.equals(boolean.class)) {
+                        field.setBoolean(bag, jr.nextBoolean());
+                    } else if (fieldType.equals(String.class)) {
+                        field.set(bag, jr.nextString());
+                    } else {
+                        throw new RuntimeException("Unexpected: type: " + fieldType + ", name: " + name);
+                    }
+                }
+            }
+        }
+        jr.endObject();
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+metrics/src/main/java/com/google/gson/metrics/CollectionsDeserializationBenchmark.java
+
+Method:
+com.google.gson.metrics.CollectionsDeserializationBenchmark#timeCollectionsStreaming(int)
+
+Relationship:
+CollectionsDeserializationBenchmark.timeCollectionsStreaming()
+CALLS
+JsonReader.nextLong()
+CollectionsDeserializationBenchmark.timeCollectionsStreaming()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+/**
+ * Benchmark to measure deserializing objects by hand
+ */
+public void timeCollectionsStreaming(int reps) throws IOException {
+    for (int i = 0; i < reps; ++i) {
+        StringReader reader = new StringReader(json);
+        JsonReader jr = new JsonReader(reader);
+        jr.beginArray();
+        List<BagOfPrimitives> bags = new ArrayList<BagOfPrimitives>();
+        while (jr.hasNext()) {
+            jr.beginObject();
+            long longValue = 0;
+            int intValue = 0;
+            boolean booleanValue = false;
+            String stringValue = null;
+            while (jr.hasNext()) {
+                String name = jr.nextName();
+                if (name.equals("longValue")) {
+                    longValue = jr.nextLong();
+                } else if (name.equals("intValue")) {
+                    intValue = jr.nextInt();
+                } else if (name.equals("booleanValue")) {
+                    booleanValue = jr.nextBoolean();
+                } else if (name.equals("stringValue")) {
+                    stringValue = jr.nextString();
+                } else {
+                    throw new IOException("Unexpected name: " + name);
+                }
+            }
+            jr.endObject();
+            bags.add(new BagOfPrimitives(longValue, intValue, booleanValue, stringValue));
+        }
+        jr.endArray();
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+metrics/src/main/java/com/google/gson/metrics/CollectionsDeserializationBenchmark.java
+
+Method:
+com.google.gson.metrics.CollectionsDeserializationBenchmark#timeCollectionsReflectionStreaming(int)
+
+Relationship:
+CollectionsDeserializationBenchmark.timeCollectionsReflectionStreaming()
+CALLS
+JsonReader.nextLong()
+CollectionsDeserializationBenchmark.timeCollectionsReflectionStreaming()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+/**
+ * This benchmark measures the ideal Gson performance: the cost of parsing a JSON stream and
+ * setting object values by reflection. We should strive to reduce the discrepancy between this
+ * and {@link #timeCollectionsDefault(int)} .
+ */
+public void timeCollectionsReflectionStreaming(int reps) throws Exception {
+    for (int i = 0; i < reps; ++i) {
+        StringReader reader = new StringReader(json);
+        JsonReader jr = new JsonReader(reader);
+        jr.beginArray();
+        List<BagOfPrimitives> bags = new ArrayList<BagOfPrimitives>();
+        while (jr.hasNext()) {
+            jr.beginObject();
+            BagOfPrimitives bag = new BagOfPrimitives();
+            while (jr.hasNext()) {
+                String name = jr.nextName();
+                for (Field field : BagOfPrimitives.class.getDeclaredFields()) {
+                    if (field.getName().equals(name)) {
+                        Class<?> fieldType = field.getType();
+                        if (fieldType.equals(long.class)) {
+                            field.setLong(bag, jr.nextLong());
+                        } else if (fieldType.equals(int.class)) {
+                            field.setInt(bag, jr.nextInt());
+                        } else if (fieldType.equals(boolean.class)) {
+                            field.setBoolean(bag, jr.nextBoolean());
+                        } else if (fieldType.equals(String.class)) {
+                            field.set(bag, jr.nextString());
+                        } else {
+                            throw new RuntimeException("Unexpected: type: " + fieldType + ", name: " + name);
+                        }
+                    }
+                }
+            }
+            jr.endObject();
+            bags.add(bag);
+        }
+        jr.endArray();
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+metrics/src/main/java/com/google/gson/metrics/ParseBenchmark.java
+
+Method:
+com.google.gson.metrics.ParseBenchmark.GsonStreamParser#readToken(com.google.gson.stream.JsonReader)
+
+Relationship:
+GsonStreamParser.readToken()
+CALLS
+JsonReader.nextLong()
+
+Depth:
+1
+
+Source:
+private void readToken(com.google.gson.stream.JsonReader reader) throws IOException {
+    while (true) {
+        switch(reader.peek()) {
+            case BEGIN_ARRAY:
+                reader.beginArray();
+                break;
+            case END_ARRAY:
+                reader.endArray();
+                break;
+            case BEGIN_OBJECT:
+                reader.beginObject();
+                break;
+            case END_OBJECT:
+                reader.endObject();
+                break;
+            case NAME:
+                reader.nextName();
+                break;
+            case BOOLEAN:
+                reader.nextBoolean();
+                break;
+            case NULL:
+                reader.nextNull();
+                break;
+            case NUMBER:
+                reader.nextLong();
+                break;
+            case STRING:
+                reader.nextString();
+                break;
+            case END_DOCUMENT:
+                return;
+            default:
+                throw new IllegalArgumentException("Unexpected token" + reader.peek());
+        }
+    }
+}
+
+Changed method:
+com.google.gson.stream.JsonReader#nextInt()
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/internal/bind/TypeAdapters.java
+
+Method:
+com.google.gson.internal.bind.TypeAdapters.Anonymous2#read(com.google.gson.stream.JsonReader)
+
+Relationship:
+Anonymous2.read()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+@Override
+public BitSet read(JsonReader in) throws IOException {
+    if (in.peek() == JsonToken.NULL) {
+        in.nextNull();
+        return null;
+    }
+    BitSet bitset = new BitSet();
+    in.beginArray();
+    int i = 0;
+    JsonToken tokenType = in.peek();
+    while (tokenType != JsonToken.END_ARRAY) {
+        boolean set;
+        switch(tokenType) {
+            case NUMBER:
+                set = in.nextInt() != 0;
+                break;
+            case BOOLEAN:
+                set = in.nextBoolean();
+                break;
+            case STRING:
+                String stringValue = in.nextString();
+                try {
+                    set = Integer.parseInt(stringValue) != 0;
+                } catch (NumberFormatException e) {
+                    throw new JsonSyntaxException("Error: Expecting: bitset number value (1, 0), Found: " + stringValue);
+                }
+                break;
+            default:
+                throw new JsonSyntaxException("Invalid bitset value type: " + tokenType);
+        }
+        if (set) {
+            bitset.set(i);
+        }
+        ++i;
+        tokenType = in.peek();
+    }
+    in.endArray();
+    return bitset;
+}
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/internal/bind/TypeAdapters.java
+
+Method:
+com.google.gson.internal.bind.TypeAdapters.Anonymous5#read(com.google.gson.stream.JsonReader)
+
+Relationship:
+Anonymous5.read()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+@Override
+public Number read(JsonReader in) throws IOException {
+    if (in.peek() == JsonToken.NULL) {
+        in.nextNull();
+        return null;
+    }
+    try {
+        int intValue = in.nextInt();
+        return (byte) intValue;
+    } catch (NumberFormatException e) {
+        throw new JsonSyntaxException(e);
+    }
+}
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/internal/bind/TypeAdapters.java
+
+Method:
+com.google.gson.internal.bind.TypeAdapters.Anonymous6#read(com.google.gson.stream.JsonReader)
+
+Relationship:
+Anonymous6.read()
+CALLS
+JsonReader.nextInt()
+
+Depth:
+1
+
+Source:
+@Override
+public Number read(JsonReader in) throws IOException {
+    if (in.peek() == JsonToken.NULL) {
+        in.nextNull();
+        return null;
+    }
+    try {
+        return (short) in.nextInt();
+    } catch (NumberFormatException e) {
+        throw new JsonSyntaxException(e);
+    }
+}

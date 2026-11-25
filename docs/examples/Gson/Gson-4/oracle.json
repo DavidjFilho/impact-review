@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Gson-4",
+  "project": "Gson",
+  "bug_id": 4,
+  "stratification": {
+    "caller_density": "high",
+    "caller_density_label": "Alta (6-10 chamadores)",
+    "impacted_callers_count": 10,
+    "impacted_limit_reached": true,
+    "patch_change_type": "mixed",
+    "file_scope": "multi_file",
+    "trigger_symptom": "parsing_bounds_or_domain_exception"
+  },
+  "provenance": {
+    "revision_fixed": "af68d70cd55826fa7149effd7397d64667ca264c",
+    "revision_buggy_upstream": "2ab776b5f5075bd98e7eb730cb03772f2b734b45",
+    "base_commit_fixed": "af68d70cd55826fa7149effd7397d64667ca264c",
+    "head_commit_buggy": "ef061f22230aa3aad7523f0be64bde78ea51de78",
+    "report_id": "773",
+    "report_url": "https://github.com/google/gson/pull/773",
+    "patch_path": "data/defects4j/framework/projects/Gson/patches/4.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Gson/trigger_tests/4"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Merge pull request #773 from google/jw/rfc7159\n\nUpdate reader and writer for RFC 7159.",
+    "java_files_changed": 2,
+    "patch_lines_added": 19,
+    "patch_lines_removed": 9,
+    "changed_method_ids": [
+      "com.google.gson.stream.JsonReader#doPeek()",
+      "com.google.gson.stream.JsonWriter#open(int,java.lang.String)",
+      "com.google.gson.stream.JsonWriter#value(java.lang.String)",
+      "com.google.gson.stream.JsonWriter#jsonValue(java.lang.String)",
+      "com.google.gson.stream.JsonWriter#nullValue()",
+      "com.google.gson.stream.JsonWriter#value(boolean)",
+      "com.google.gson.stream.JsonWriter#value(double)",
+      "com.google.gson.stream.JsonWriter#value(long)",
+      "com.google.gson.stream.JsonWriter#value(java.lang.Number)",
+      "com.google.gson.stream.JsonWriter#beforeValue(boolean)"
+    ],
+    "impacted_method_ids": [
+      "com.google.gson.stream.JsonReader#beginArray()",
+      "com.google.gson.stream.JsonReader#endArray()",
+      "com.google.gson.stream.JsonReader#beginObject()",
+      "com.google.gson.stream.JsonReader#endObject()",
+      "com.google.gson.stream.JsonReader#hasNext()",
+      "com.google.gson.stream.JsonReader#peek()",
+      "com.google.gson.stream.JsonReader#nextName()",
+      "com.google.gson.stream.JsonReader#nextString()",
+      "com.google.gson.stream.JsonReader#nextBoolean()",
+      "com.google.gson.stream.JsonReader#nextNull()"
+    ],
+    "relevant_edges_resolved": 85,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 3,
+    "trigger_tests": [
+      {
+        "test_name": "com.google.gson.stream.JsonReaderTest::testTopLevelValueTypeWithSkipValue",
+        "exception_type": "com.google.gson.stream.MalformedJsonException",
+        "exception_simple_name": "MalformedJsonException",
+        "message": "Use JsonReader.setLenient(true) to accept malformed JSON at line 1 column 1 path $",
+        "stack_trace_head": [
+          "at com.google.gson.stream.JsonReader.syntaxError(JsonReader.java:1572)",
+          "at com.google.gson.stream.JsonReader.checkLenient(JsonReader.java:1422)",
+          "at com.google.gson.stream.JsonReader.doPeek(JsonReader.java:586)",
+          "at com.google.gson.stream.JsonReader.skipValue(JsonReader.java:1236)",
+          "at com.google.gson.stream.JsonReaderTest.testTopLevelValueTypeWithSkipValue(JsonReaderTest.java:1251)"
+        ]
+      },
+      {
+        "test_name": "com.google.gson.stream.JsonReaderTest::testTopLevelValueTypes",
+        "exception_type": "com.google.gson.stream.MalformedJsonException",
+        "exception_simple_name": "MalformedJsonException",
+        "message": "Use JsonReader.setLenient(true) to accept malformed JSON at line 1 column 1 path $",
+        "stack_trace_head": [
+          "at com.google.gson.stream.JsonReader.syntaxError(JsonReader.java:1572)",
+          "at com.google.gson.stream.JsonReader.checkLenient(JsonReader.java:1422)",
+          "at com.google.gson.stream.JsonReader.doPeek(JsonReader.java:586)",
+          "at com.google.gson.stream.JsonReader.nextBoolean(JsonReader.java:854)",
+          "at com.google.gson.stream.JsonReaderTest.testTopLevelValueTypes(JsonReaderTest.java:1224)"
+        ]
+      },
+      {
+        "test_name": "com.google.gson.stream.JsonWriterTest::testTopLevelValueTypes",
+        "exception_type": "java.lang.IllegalStateException",
+        "exception_simple_name": "IllegalStateException",
+        "message": "JSON must start with an array or an object.",
+        "stack_trace_head": [
+          "at com.google.gson.stream.JsonWriter.beforeValue(JsonWriter.java:623)",
+          "at com.google.gson.stream.JsonWriter.value(JsonWriter.java:466)",
+          "at com.google.gson.stream.JsonWriterTest.testTopLevelValueTypes(JsonWriterTest.java:31)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-gson/Gson-4",
+    "dry_run_output_dir": "output/defects4j-gson/Gson-4"
+  }
+}

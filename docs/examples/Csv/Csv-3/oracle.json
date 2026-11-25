@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Csv-3",
+  "project": "Csv",
+  "bug_id": 3,
+  "stratification": {
+    "caller_density": "medium",
+    "caller_density_label": "Media (2-5 chamadores)",
+    "impacted_callers_count": 2,
+    "impacted_limit_reached": false,
+    "patch_change_type": "deletion_only",
+    "file_scope": "single_file",
+    "trigger_symptom": "assertion_value_mismatch"
+  },
+  "provenance": {
+    "revision_fixed": "2c6120826245f89fedf2f936ab4a0c3edd8717f3",
+    "revision_buggy_upstream": "e31980892ce9873047db98ab8ef1b3259607b988",
+    "base_commit_fixed": "2c6120826245f89fedf2f936ab4a0c3edd8717f3",
+    "head_commit_buggy": "cd01842f0fe9d53a629beec2ee21e0179f6846ff",
+    "report_id": "CSV-58",
+    "report_url": "https://issues.apache.org/jira/browse/CSV-58",
+    "patch_path": "data/defects4j/framework/projects/Csv/patches/3.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Csv/trigger_tests/3"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "CSV-58 Unescape handling needs rethinking\nFixed up most issues.\nTODO should TAB, FF and BACKSPACE be un/escaped?\n\ngit-svn-id: https://svn.apache.org/repos/asf/commons/proper/csv/trunk@1478621 13f79535-47bb-0310-9956-ffa450edef68",
+    "java_files_changed": 1,
+    "patch_lines_added": 0,
+    "patch_lines_removed": 3,
+    "changed_method_ids": [
+      "org.apache.commons.csv.Lexer#readEscape()"
+    ],
+    "impacted_method_ids": [
+      "org.apache.commons.csv.CSVLexer#parseSimpleToken(org.apache.commons.csv.Token,int)",
+      "org.apache.commons.csv.CSVLexer#parseEncapsulatedToken(org.apache.commons.csv.Token)"
+    ],
+    "relevant_edges_resolved": 2,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 3,
+    "trigger_tests": [
+      {
+        "test_name": "org.apache.commons.csv.CSVLexerTest::testEscapedMySqlNullValue",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "",
+        "stack_trace_head": [
+          "at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)",
+          "at org.junit.Assert.assertThat(Assert.java:865)",
+          "at org.junit.Assert.assertThat(Assert.java:832)",
+          "at org.apache.commons.csv.CSVLexerTest.testEscapedMySqlNullValue(CSVLexerTest.java:335)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      },
+      {
+        "test_name": "org.apache.commons.csv.CSVLexerTest::testEscapedCharacter",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "",
+        "stack_trace_head": [
+          "at org.hamcrest.MatcherAssert.assertThat(MatcherAssert.java:20)",
+          "at org.junit.Assert.assertThat(Assert.java:865)",
+          "at org.junit.Assert.assertThat(Assert.java:832)",
+          "at org.apache.commons.csv.CSVLexerTest.testEscapedCharacter(CSVLexerTest.java:341)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      },
+      {
+        "test_name": "org.apache.commons.csv.CSVParserTest::testBackslashEscaping",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "Records do not match expected result (entry 8): arrays first differed at element [1]; expected:<   \"quoted \"\" [/]\" / string\"   > but was:<   \"quoted \"\" []\" / string\"   >",
+        "stack_trace_head": [
+          "at org.junit.internal.ComparisonCriteria.arrayEquals(ComparisonCriteria.java:50)",
+          "at org.junit.Assert.internalArrayEquals(Assert.java:473)",
+          "at org.junit.Assert.assertArrayEquals(Assert.java:265)",
+          "at org.apache.commons.csv.Utils.compare(Utils.java:59)",
+          "at org.apache.commons.csv.CSVParserTest.testBackslashEscaping(CSVParserTest.java:322)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-csv/Csv-3",
+    "dry_run_output_dir": "output/defects4j-csv/Csv-3"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 414,
+    "message" : "Removal of the _verifyAllowedMatches() check eliminates the enforcement of the \"allowMultipleMatches\" contract, allowing unlimited matches even when multiple matches are disallowed.",
+    "reasoning" : "The original code called _verifyAllowedMatches() before returning a token when the filter was INCLUDE_ALL. That method incremented _matchCount and returned false after the first match if _allowMultipleMatches was false. The new code omits this call, so the parser will always return the token regardless of match count, breaking the documented behavior of limiting matches.",
+    "suggestion" : "Re‑introduce the _verifyAllowedMatches() call (or equivalent logic) in the affected branches, e.g., `if (_verifyAllowedMatches() && _includePath) { ... }` and `if (_verifyAllowedMatches()) { ... }`, to preserve the original match‑count semantics.",
+    "related_method" : "FilteringParserDelegate#nextToken(int) affected"
+  }, {
+    "severity" : "MEDIUM",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 574,
+    "message" : "The removal of _verifyAllowedMatches() also stops incrementing _matchCount, potentially causing other parts of the class that rely on the count to behave incorrectly.",
+    "reasoning" : "The private method _verifyAllowedMatches() incremented _matchCount each time a match was accepted. After its removal, _matchCount is never updated, which may affect later logic that checks the count (e.g., for reporting or validation).",
+    "suggestion" : "If _matchCount is still used elsewhere, ensure it is updated appropriately when a match is accepted, or remove the field if it is no longer needed.",
+    "related_method" : "FilteringParserDelegate#_verifyAllowedMatches() removed"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2887,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 3230,
+    "inputTokens" : 1181,
+    "outputTokens" : 752
+  }
+}

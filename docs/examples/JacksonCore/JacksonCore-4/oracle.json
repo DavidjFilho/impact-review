@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "JacksonCore-4",
+  "project": "JacksonCore",
+  "bug_id": 4,
+  "stratification": {
+    "caller_density": "low",
+    "caller_density_label": "Baixa (1 chamador)",
+    "impacted_callers_count": 1,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "assertion_value_mismatch"
+  },
+  "provenance": {
+    "revision_fixed": "3baa7d6742f7460bfb0af8edf48bf1575658109a",
+    "revision_buggy_upstream": "7317dc95b0c9d09b94f37c8ae3a48de8b37729cc",
+    "base_commit_fixed": "3baa7d6742f7460bfb0af8edf48bf1575658109a",
+    "head_commit_buggy": "7955bf0048dc8da152eeef9eb520998d11c89218",
+    "report_id": "152",
+    "report_url": "https://github.com/FasterXML/jackson-core/issues/152",
+    "patch_path": "data/defects4j/framework/projects/JacksonCore/patches/4.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/JacksonCore/trigger_tests/4"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Fix #152",
+    "java_files_changed": 1,
+    "patch_lines_added": 1,
+    "patch_lines_removed": 4,
+    "changed_method_ids": [
+      "com.fasterxml.jackson.core.util.TextBuffer#expandCurrentSegment()"
+    ],
+    "impacted_method_ids": [
+      "com.fasterxml.jackson.core.json.UTF8StreamJsonParser#addName(int[],int,int)"
+    ],
+    "relevant_edges_resolved": 1,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 1,
+    "trigger_tests": [
+      {
+        "test_name": "com.fasterxml.jackson.core.util.TestTextBuffer::testExpand",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "Expected buffer of 262145 to expand, did not, length now 262144",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.TestCase.fail(TestCase.java:227)",
+          "at com.fasterxml.jackson.core.util.TestTextBuffer.testExpand(TestTextBuffer.java:76)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-jacksoncore/JacksonCore-4",
+    "dry_run_output_dir": "output/defects4j-jacksoncore/JacksonCore-4"
+  }
+}

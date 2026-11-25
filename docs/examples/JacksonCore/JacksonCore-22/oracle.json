@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "JacksonCore-22",
+  "project": "JacksonCore",
+  "bug_id": 22,
+  "stratification": {
+    "caller_density": "medium",
+    "caller_density_label": "Media (2-5 chamadores)",
+    "impacted_callers_count": 2,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "assertion_value_mismatch"
+  },
+  "provenance": {
+    "revision_fixed": "6feec20c842586056aa5b19c402b26be08c88ca3",
+    "revision_buggy_upstream": "74564bfb7ca768067b5554dc7c4373f43b8be94b",
+    "base_commit_fixed": "6feec20c842586056aa5b19c402b26be08c88ca3",
+    "head_commit_buggy": "2807118cc1c9aaf80d498856af48d3cd151da881",
+    "report_id": "208",
+    "report_url": "https://github.com/FasterXML/jackson-core/issues/208",
+    "patch_path": "data/defects4j/framework/projects/JacksonCore/patches/22.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/JacksonCore/trigger_tests/22"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Fix #208: FilteringParserDelegate match count support",
+    "java_files_changed": 1,
+    "patch_lines_added": 3,
+    "patch_lines_removed": 16,
+    "changed_method_ids": [
+      "com.fasterxml.jackson.core.filter.FilteringParserDelegate#nextToken()",
+      "com.fasterxml.jackson.core.filter.FilteringParserDelegate#_nextToken2()",
+      "com.fasterxml.jackson.core.filter.FilteringParserDelegate#_nextTokenWithBuffering(com.fasterxml.jackson.core.filter.TokenFilterContext)"
+    ],
+    "impacted_method_ids": [
+      "com.fasterxml.jackson.core.filter.FilteringParserDelegate#nextValue()",
+      "com.fasterxml.jackson.core.filter.FilteringParserDelegate#skipChildren()"
+    ],
+    "relevant_edges_resolved": 5,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 12,
+    "trigger_tests": [
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testSingleMatchFilteringWithPath",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<1> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testAllowMultipleMatchesWithPath1",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<3> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testAllowMultipleMatchesWithPath2",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<2> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testMultipleMatchFilteringWithPath1",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<2> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testMultipleMatchFilteringWithPath2",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<2> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testMultipleMatchFilteringWithPath3",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<2> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testSingleMatchFilteringWithoutPath",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<1> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testNotAllowMultipleMatchesWithoutPath1",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<1> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testNotAllowMultipleMatchesWithoutPath2",
+        "exception_type": null,
+        "exception_simple_name": null,
+        "message": "junit.framework.ComparisonFailure: expected:<2[]> but was:<2[ 4]>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.assertEquals(Assert.java:100)",
+          "at junit.framework.Assert.assertEquals(Assert.java:107)",
+          "at junit.framework.TestCase.assertEquals(TestCase.java:269)",
+          "at com.fasterxml.jackson.core.filter.BasicParserFilteringTest.testNotAllowMultipleMatchesWithoutPath2(BasicParserFilteringTest.java:134)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testIndexMatchWithPath1",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<1> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testIndexMatchWithPath2",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<2> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      },
+      {
+        "test_name": "com.fasterxml.jackson.core.filter.BasicParserFilteringTest::testAllowMultipleMatchesWithoutPath",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<3> but was:<0>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.fail(Assert.java:57)",
+          "at junit.framework.Assert.failNotEquals(Assert.java:329)",
+          "at junit.framework.Assert.assertEquals(Assert.java:78)",
+          "at junit.framework.Assert.assertEquals(Assert.java:234)",
+          "at junit.framework.Assert.assertEquals(Assert.java:241)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-jacksoncore/JacksonCore-22",
+    "dry_run_output_dir": "output/defects4j-jacksoncore/JacksonCore-22"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+    "line" : 574,
+    "message" : "Top‑level double‑quoted strings and literals now trigger a leniency check, causing JsonReader to throw in strict mode where it previously accepted them.",
+    "reasoning" : "The diff adds `if (stackSize == 1) { checkLenient(); }` for the `\"` case and after the default case. `checkLenient()` throws when the reader is not lenient, so reading a top‑level string, number, true, false, or null will now fail, breaking the previous contract that JsonReader could read any JSON value as the document root.",
+    "suggestion" : "Remove the added `checkLenient()` calls for `stackSize == 1` or guard them with a condition that only applies to disallowed JSON constructs, preserving the original ability to read top‑level primitives in non‑lenient mode.",
+    "related_method" : "JsonReader#peek()"
+  }, {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonWriter.java",
+    "line" : 610,
+    "message" : "`beforeValue(boolean root)` now throws an IllegalStateException when the first value written is a primitive and the writer is not lenient, breaking existing code that writes top‑level primitives.",
+    "reasoning" : "The new implementation adds `if (!lenient && !root) { throw new IllegalStateException(\"JSON must start with an array or an object.\"); }` in the EMPTY_DOCUMENT case. All value‑writing methods (`value(String)`, `value(boolean)`, `value(double)`, etc.) call `beforeValue(false)`, so writing a top‑level string, number, boolean, or null will now fail, whereas the original `beforeValue()` allowed it.",
+    "suggestion" : "Either retain the original permissive behavior for top‑level primitive values or expose a configuration option; if the stricter rule is intended, update documentation and add backward‑compatible overloads or a lenient mode flag.",
+    "related_method" : "JsonWriter#value(String)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 7044,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 3508,
+    "inputTokens" : 1468,
+    "outputTokens" : 1983
+  }
+}

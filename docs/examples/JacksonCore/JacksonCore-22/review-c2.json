@@ -1,0 +1,60 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "CONTRACT",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 414,
+    "message" : "Removal of _verifyAllowedMatches() breaks the contract that only a single match is returned when allowMultipleMatches is false.",
+    "reasoning" : "The original code called _verifyAllowedMatches() before returning a token when _includePath was true (or when including values). _verifyAllowedMatches() incremented _matchCount and returned false after the first match if _allowMultipleMatches was false. The new code omits this check, so subsequent matching tokens will be returned even when multiple matches are disallowed, violating the documented behavior of FilteringParserDelegate.",
+    "suggestion" : "Re‑introduce the match‑count verification logic in the affected branches, e.g., replace `if (_includePath) {` with `if (_includePath && _verifyAllowedMatches()) {` and similarly for the value‑inclusion branches, or implement an equivalent check that respects _allowMultipleMatches.",
+    "related_method" : "FilteringParserDelegate#nextToken()"
+  }, {
+    "severity" : "MEDIUM",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 437,
+    "message" : "Skipping _verifyAllowedMatches() in value‑inclusion branches may cause extra values to be emitted when multiple matches are prohibited.",
+    "reasoning" : "The diff removed the `if (_verifyAllowedMatches())` guard around returning the token after a value filter match. Without this guard, the parser may emit multiple matching values even when _allowMultipleMatches is false, leading to incorrect filtering behavior.",
+    "suggestion" : "Add the verification guard back, e.g., `if (_verifyAllowedMatches()) { return (_currToken = t); }` or incorporate the same logic inline.",
+    "related_method" : "FilteringParserDelegate#nextToken()"
+  }, {
+    "severity" : "MEDIUM",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 574,
+    "message" : "Same contract violation for buffered token handling after start of a new structure.",
+    "reasoning" : "The condition `if (f == TokenFilter.INCLUDE_ALL && _verifyAllowedMatches())` was changed to `if (f == TokenFilter.INCLUDE_ALL)`, removing the match‑count check and allowing multiple buffered matches when they should be suppressed.",
+    "suggestion" : "Restore the `_verifyAllowedMatches()` check in this branch as well.",
+    "related_method" : "FilteringParserDelegate#nextToken()"
+  }, {
+    "severity" : "MEDIUM",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 718,
+    "message" : "Removal of match verification in buffered token path may cause duplicate matches.",
+    "reasoning" : "The original code returned buffered tokens only if `_verifyAllowedMatches()` succeeded. The new code returns them unconditionally when `f == TokenFilter.INCLUDE_ALL`, breaking the intended single‑match semantics.",
+    "suggestion" : "Add the `_verifyAllowedMatches()` condition back to the `if` statement.",
+    "related_method" : "FilteringParserDelegate#nextToken()"
+  }, {
+    "severity" : "LOW",
+    "category" : "OTHER",
+    "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+    "line" : 0,
+    "message" : "The private method _verifyAllowedMatches() was deleted but the fields _matchCount and _allowMultipleMatches are still present and may become stale.",
+    "reasoning" : "Since the method that updates _matchCount is removed, the internal state tracking match count will never change, potentially affecting any later logic that queries match count.",
+    "suggestion" : "Either remove the unused fields or keep the method (or an equivalent) to maintain correct state.",
+    "related_method" : null
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3301,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 5404,
+    "inputTokens" : 1645,
+    "outputTokens" : 1251
+  }
+}

@@ -1,0 +1,8 @@
+[ {
+  "id" : "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#_verifySharing()",
+  "file" : "src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java",
+  "beginLine" : 874,
+  "endLine" : 886,
+  "signature" : "private void _verifySharing()",
+  "source" : "private void _verifySharing() {\n    if (_hashShared) {\n        _hashArea = Arrays.copyOf(_hashArea, _hashArea.length);\n        _names = Arrays.copyOf(_names, _names.length);\n        _hashShared = false;\n        // 09-Sep-2015, tatu: As per [jackson-core#216], also need to ensure\n        //    we rehash as needed, as need-rehash flag is not copied from parent\n    }\n    if (_needRehash) {\n        rehash();\n    }\n}"
+} ]

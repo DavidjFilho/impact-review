@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Csv-1",
+  "project": "Csv",
+  "bug_id": 1,
+  "stratification": {
+    "caller_density": "medium",
+    "caller_density_label": "Media (2-5 chamadores)",
+    "impacted_callers_count": 5,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "assertion_value_mismatch"
+  },
+  "provenance": {
+    "revision_fixed": "de1838ea067f3fbc4c7c21b9eeae077c739ecb73",
+    "revision_buggy_upstream": "0833f45bffd40f44ba6f294d84e9bac8a9ba0a37",
+    "base_commit_fixed": "de1838ea067f3fbc4c7c21b9eeae077c739ecb73",
+    "head_commit_buggy": "6ce22df261e193b0603059b25fc5960c5d77060c",
+    "report_id": "CSV-75",
+    "report_url": "https://issues.apache.org/jira/browse/CSV-75",
+    "patch_path": "data/defects4j/framework/projects/Csv/patches/1.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Csv/trigger_tests/1"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "CSV-75 ExtendedBufferReader does not handle EOL consistently\n\n\ngit-svn-id: https://svn.apache.org/repos/asf/commons/proper/csv/trunk@1305694 13f79535-47bb-0310-9956-ffa450edef68",
+    "java_files_changed": 1,
+    "patch_lines_added": 1,
+    "patch_lines_removed": 1,
+    "changed_method_ids": [
+      "org.apache.commons.csv.ExtendedBufferedReader#read()"
+    ],
+    "impacted_method_ids": [
+      "org.apache.commons.csv.CSVLexer#nextToken(org.apache.commons.csv.Token)",
+      "org.apache.commons.csv.CSVLexer#simpleTokenLexer(org.apache.commons.csv.Token,int)",
+      "org.apache.commons.csv.CSVLexer#encapsulatedTokenLexer(org.apache.commons.csv.Token,int)",
+      "org.apache.commons.csv.Lexer#readEscape(int)",
+      "org.apache.commons.csv.Lexer#isEndOfLine(int)"
+    ],
+    "relevant_edges_resolved": 5,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 1,
+    "trigger_tests": [
+      {
+        "test_name": "org.apache.commons.csv.CSVParserTest::testGetLineNumberWithCR",
+        "exception_type": "junit.framework.AssertionFailedError",
+        "exception_simple_name": "AssertionFailedError",
+        "message": "expected:<1> but was:<0>",
+        "stack_trace_head": [
+          "at org.junit.Assert.fail(Assert.java:88)",
+          "at org.junit.Assert.failNotEquals(Assert.java:743)",
+          "at org.junit.Assert.assertEquals(Assert.java:118)",
+          "at org.junit.Assert.assertEquals(Assert.java:555)",
+          "at org.junit.Assert.assertEquals(Assert.java:542)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-csv/Csv-1",
+    "dry_run_output_dir": "output/defects4j-csv/Csv-1"
+  }
+}

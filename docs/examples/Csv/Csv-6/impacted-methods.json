@@ -1,0 +1,8 @@
+[ {
+  "id" : "org.apache.commons.csv.CSVRecord#toMap()",
+  "file" : "src/main/java/org/apache/commons/csv/CSVRecord.java",
+  "signature" : "public Map<String, String> toMap()",
+  "depth" : 1,
+  "impactedBy" : "org.apache.commons.csv.CSVRecord#putIn(java.util.Map)",
+  "source" : "/**\n * Copies this record into a new Map. The new map is not connect\n *\n * @return A new Map. The map is empty if the record has no headers.\n */\npublic Map<String, String> toMap() {\n    return putIn(new HashMap<String, String>(values.length));\n}"
+} ]

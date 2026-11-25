@@ -1,0 +1,8 @@
+[ {
+  "id" : "org.apache.commons.csv.CSVRecord#putIn(java.util.Map)",
+  "file" : "src/main/java/org/apache/commons/csv/CSVRecord.java",
+  "beginLine" : 179,
+  "endLine" : 185,
+  "signature" : " M putIn(final M map)",
+  "source" : "/**\n * Puts all values of this record into the given Map.\n *\n * @param map The Map to populate.\n * @return the given map.\n */\n<M extends Map<String, String>> M putIn(final M map) {\n    for (final Entry<String, Integer> entry : mapping.entrySet()) {\n        final int col = entry.getValue().intValue();\n        map.put(entry.getKey(), values[col]);\n    }\n    return map;\n}"
+} ]

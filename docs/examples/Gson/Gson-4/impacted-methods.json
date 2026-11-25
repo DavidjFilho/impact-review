@@ -1,0 +1,71 @@
+[ {
+  "id" : "com.google.gson.stream.JsonReader#beginArray()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public void beginArray() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Consumes the next token from the JSON stream and asserts that it is the\n * beginning of a new array.\n */\npublic void beginArray() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    if (p == PEEKED_BEGIN_ARRAY) {\n        push(JsonScope.EMPTY_ARRAY);\n        pathIndices[stackSize - 1] = 0;\n        peeked = PEEKED_NONE;\n    } else {\n        throw new IllegalStateException(\"Expected BEGIN_ARRAY but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#endArray()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public void endArray() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Consumes the next token from the JSON stream and asserts that it is the\n * end of the current array.\n */\npublic void endArray() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    if (p == PEEKED_END_ARRAY) {\n        stackSize--;\n        pathIndices[stackSize - 1]++;\n        peeked = PEEKED_NONE;\n    } else {\n        throw new IllegalStateException(\"Expected END_ARRAY but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#beginObject()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public void beginObject() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Consumes the next token from the JSON stream and asserts that it is the\n * beginning of a new object.\n */\npublic void beginObject() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    if (p == PEEKED_BEGIN_OBJECT) {\n        push(JsonScope.EMPTY_OBJECT);\n        peeked = PEEKED_NONE;\n    } else {\n        throw new IllegalStateException(\"Expected BEGIN_OBJECT but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#endObject()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public void endObject() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Consumes the next token from the JSON stream and asserts that it is the\n * end of the current object.\n */\npublic void endObject() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    if (p == PEEKED_END_OBJECT) {\n        stackSize--;\n        // Free the last path name so that it can be garbage collected!\n        pathNames[stackSize] = null;\n        pathIndices[stackSize - 1]++;\n        peeked = PEEKED_NONE;\n    } else {\n        throw new IllegalStateException(\"Expected END_OBJECT but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#hasNext()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public boolean hasNext() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Returns true if the current array or object has another element.\n */\npublic boolean hasNext() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    return p != PEEKED_END_OBJECT && p != PEEKED_END_ARRAY;\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#peek()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public JsonToken peek() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Returns the type of the next token without consuming it.\n */\npublic JsonToken peek() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    switch(p) {\n        case PEEKED_BEGIN_OBJECT:\n            return JsonToken.BEGIN_OBJECT;\n        case PEEKED_END_OBJECT:\n            return JsonToken.END_OBJECT;\n        case PEEKED_BEGIN_ARRAY:\n            return JsonToken.BEGIN_ARRAY;\n        case PEEKED_END_ARRAY:\n            return JsonToken.END_ARRAY;\n        case PEEKED_SINGLE_QUOTED_NAME:\n        case PEEKED_DOUBLE_QUOTED_NAME:\n        case PEEKED_UNQUOTED_NAME:\n            return JsonToken.NAME;\n        case PEEKED_TRUE:\n        case PEEKED_FALSE:\n            return JsonToken.BOOLEAN;\n        case PEEKED_NULL:\n            return JsonToken.NULL;\n        case PEEKED_SINGLE_QUOTED:\n        case PEEKED_DOUBLE_QUOTED:\n        case PEEKED_UNQUOTED:\n        case PEEKED_BUFFERED:\n            return JsonToken.STRING;\n        case PEEKED_LONG:\n        case PEEKED_NUMBER:\n            return JsonToken.NUMBER;\n        case PEEKED_EOF:\n            return JsonToken.END_DOCUMENT;\n        default:\n            throw new AssertionError();\n    }\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#nextName()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public String nextName() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Returns the next token, a {@link com.google.gson.stream.JsonToken#NAME property name}, and\n * consumes it.\n *\n * @throws java.io.IOException if the next token in the stream is not a property\n *     name.\n */\npublic String nextName() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    String result;\n    if (p == PEEKED_UNQUOTED_NAME) {\n        result = nextUnquotedValue();\n    } else if (p == PEEKED_SINGLE_QUOTED_NAME) {\n        result = nextQuotedValue('\\'');\n    } else if (p == PEEKED_DOUBLE_QUOTED_NAME) {\n        result = nextQuotedValue('\"');\n    } else {\n        throw new IllegalStateException(\"Expected a name but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n    peeked = PEEKED_NONE;\n    pathNames[stackSize - 1] = result;\n    return result;\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#nextString()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public String nextString() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Returns the {@link com.google.gson.stream.JsonToken#STRING string} value of the next token,\n * consuming it. If the next token is a number, this method will return its\n * string form.\n *\n * @throws IllegalStateException if the next token is not a string or if\n *     this reader is closed.\n */\npublic String nextString() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    String result;\n    if (p == PEEKED_UNQUOTED) {\n        result = nextUnquotedValue();\n    } else if (p == PEEKED_SINGLE_QUOTED) {\n        result = nextQuotedValue('\\'');\n    } else if (p == PEEKED_DOUBLE_QUOTED) {\n        result = nextQuotedValue('\"');\n    } else if (p == PEEKED_BUFFERED) {\n        result = peekedString;\n        peekedString = null;\n    } else if (p == PEEKED_LONG) {\n        result = Long.toString(peekedLong);\n    } else if (p == PEEKED_NUMBER) {\n        result = new String(buffer, pos, peekedNumberLength);\n        pos += peekedNumberLength;\n    } else {\n        throw new IllegalStateException(\"Expected a string but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n    peeked = PEEKED_NONE;\n    pathIndices[stackSize - 1]++;\n    return result;\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#nextBoolean()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public boolean nextBoolean() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Returns the {@link com.google.gson.stream.JsonToken#BOOLEAN boolean} value of the next token,\n * consuming it.\n *\n * @throws IllegalStateException if the next token is not a boolean or if\n *     this reader is closed.\n */\npublic boolean nextBoolean() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    if (p == PEEKED_TRUE) {\n        peeked = PEEKED_NONE;\n        pathIndices[stackSize - 1]++;\n        return true;\n    } else if (p == PEEKED_FALSE) {\n        peeked = PEEKED_NONE;\n        pathIndices[stackSize - 1]++;\n        return false;\n    }\n    throw new IllegalStateException(\"Expected a boolean but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n}"
+}, {
+  "id" : "com.google.gson.stream.JsonReader#nextNull()",
+  "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+  "signature" : "public void nextNull() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.stream.JsonReader#doPeek()",
+  "source" : "/**\n * Consumes the next token from the JSON stream and asserts that it is a\n * literal null.\n *\n * @throws IllegalStateException if the next token is not null or if this\n *     reader is closed.\n */\npublic void nextNull() throws IOException {\n    int p = peeked;\n    if (p == PEEKED_NONE) {\n        p = doPeek();\n    }\n    if (p == PEEKED_NULL) {\n        peeked = PEEKED_NONE;\n        pathIndices[stackSize - 1]++;\n    } else {\n        throw new IllegalStateException(\"Expected null but was \" + peek() + \" at line \" + getLineNumber() + \" column \" + getColumnNumber() + \" path \" + getPath());\n    }\n}"
+} ]

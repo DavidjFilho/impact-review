@@ -1,0 +1,8 @@
+[ {
+  "id" : "org.apache.commons.csv.Lexer#readEscape()",
+  "file" : "src/main/java/org/apache/commons/csv/Lexer.java",
+  "beginLine" : 87,
+  "endLine" : 114,
+  "signature" : " int readEscape() throws IOException",
+  "source" : "// TODO escape handling needs more work\n/**\n * Handle an escape sequence.\n * The current character must be the escape character.\n * On return, the next character is available by calling {@link ExtendedBufferedReader#getLastChar()}\n * on the input stream.\n *\n * @return the unescaped character (as an int) or {@link END_OF_STREAM} if char following the escape is invalid.\n * @throws IOException if there is a problem reading the stream or the end of stream is detected:\n * the escape character is not allowed at end of strem\n */\nint readEscape() throws IOException {\n    // the escape char has just been read (normally a backslash)\n    final int c = in.read();\n    switch(c) {\n        case 'r':\n            return CR;\n        case 'n':\n            return LF;\n        case 't':\n            return TAB;\n        case 'b':\n            return BACKSPACE;\n        case 'f':\n            return FF;\n        case CR:\n        case LF:\n        // TODO is this correct?\n        case FF:\n        // TODO is this correct? Do tabs need to be escaped?\n        case TAB:\n        case // TODO is this correct?\n        BACKSPACE:\n            return c;\n        case END_OF_STREAM:\n            throw new IOException(\"EOF whilst processing escape sequence\");\n        default:\n            // Now check for meta-characters\n            return c;\n    }\n}"
+} ]

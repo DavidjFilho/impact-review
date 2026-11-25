@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/TypeInfoFactory.java",
+    "line" : 90,
+    "message" : "Removed handling for TypeVariable in getActualType, causing UnsupportedOperationException for generic fields that were previously resolved.",
+    "reasoning" : "The original implementation had an else‑if branch for `typeToEvaluate instanceof TypeVariable<?>` that resolved the actual type via `extractTypeForHierarchy`. The new version deletes this branch and the helper method, so any call to `getActualType` with a TypeVariable (e.g., from `getTypeInfoForField` or `extractRealTypes`) will now fall through to the final `throw new UnsupportedOperationException`, breaking existing behavior.",
+    "suggestion" : "Re‑introduce the TypeVariable handling (or at least return the original `typeToEvaluate` when it cannot be resolved) to preserve the previous contract. If the helper method is removed, replace it with an equivalent resolution algorithm or a safe fallback.",
+    "related_method" : "com.google.gson.TypeInfoFactory#getActualType(java.lang.reflect.Type,java.lang.reflect.Type,java.lang.Class)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2253,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 4704,
+    "inputTokens" : 1667,
+    "outputTokens" : 677
+  }
+}

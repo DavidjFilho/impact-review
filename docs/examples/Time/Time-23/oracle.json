@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Time-23",
+  "project": "Time",
+  "bug_id": 23,
+  "stratification": {
+    "caller_density": "low",
+    "caller_density_label": "Baixa (1 chamador)",
+    "impacted_callers_count": 1,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "other"
+  },
+  "provenance": {
+    "revision_fixed": "14dedcbc04682c1b1b6c5ebe91bc930b79eeb572",
+    "revision_buggy_upstream": "bfd37a81dd7f4c9e35340f3de0b5b1e8066a141b",
+    "base_commit_fixed": "14dedcbc04682c1b1b6c5ebe91bc930b79eeb572",
+    "head_commit_buggy": "809ac395cebb843d52fb4d63ef020f9f0ba528bb",
+    "report_id": "112",
+    "report_url": "https://sourceforge.net/p/joda-time/bugs/112",
+    "patch_path": "data/defects4j/framework/projects/Time/patches/23.src.patch",
+    "patch_directory_prefix": "JodaTime",
+    "trigger_tests_path": "data/defects4j/framework/projects/Time/trigger_tests/23"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "DateTimeZone.forTimeZone [3216471]\nTime-zone ID \"MET\" from java.util.TimeZone is now mapped correctly.\nOther time-zone conversions have been updated appropriately\n\ngit-svn-id: https://joda-time.svn.sourceforge.net/svnroot/joda-time/trunk@1609 1e1cfbb7-5c0e-0410-a2f0-f98d92ec03a1",
+    "java_files_changed": 1,
+    "patch_lines_added": 8,
+    "patch_lines_removed": 9,
+    "changed_method_ids": [
+      "org.joda.time.DateTimeZone#getConvertedId(java.lang.String)"
+    ],
+    "impacted_method_ids": [
+      "org.joda.time.DateTimeZone#forTimeZone(java.util.TimeZone)"
+    ],
+    "relevant_edges_resolved": 1,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 1,
+    "trigger_tests": [
+      {
+        "test_name": "org.joda.time.TestDateTimeZone::testForID_String_old",
+        "exception_type": null,
+        "exception_simple_name": null,
+        "message": "junit.framework.ComparisonFailure: expected:<[WET]> but was:<[Europe/London]>",
+        "stack_trace_head": [
+          "at junit.framework.Assert.assertEquals(Assert.java:100)",
+          "at junit.framework.Assert.assertEquals(Assert.java:107)",
+          "at junit.framework.TestCase.assertEquals(TestCase.java:269)",
+          "at org.joda.time.TestDateTimeZone.testForID_String_old(TestDateTimeZone.java:282)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases/Time-23",
+    "dry_run_output_dir": "output/defects4j/Time-23"
+  }
+}

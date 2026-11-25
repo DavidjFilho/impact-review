@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "JacksonCore-11",
+  "project": "JacksonCore",
+  "bug_id": 11,
+  "stratification": {
+    "caller_density": "medium",
+    "caller_density_label": "Media (2-5 chamadores)",
+    "impacted_callers_count": 4,
+    "impacted_limit_reached": false,
+    "patch_change_type": "deletion_only",
+    "file_scope": "single_file",
+    "trigger_symptom": "parsing_bounds_or_domain_exception"
+  },
+  "provenance": {
+    "revision_fixed": "be4386724ff18232aff492cb9145288df86ea61c",
+    "revision_buggy_upstream": "7ca3d1cb6f1317863b5b04a1b0a7bac2aee5eefd",
+    "base_commit_fixed": "be4386724ff18232aff492cb9145288df86ea61c",
+    "head_commit_buggy": "7831685ee470344ee3f910f2f4fd3c5d520259f6",
+    "report_id": "216",
+    "report_url": "https://github.com/FasterXML/jackson-core/issues/216",
+    "patch_path": "data/defects4j/framework/projects/JacksonCore/patches/11.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/JacksonCore/trigger_tests/11"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Fix #216: need to retain or recalculate need for rehashing (chose to recalc when unsharing)",
+    "java_files_changed": 1,
+    "patch_lines_added": 0,
+    "patch_lines_removed": 1,
+    "changed_method_ids": [
+      "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#_verifySharing()"
+    ],
+    "impacted_method_ids": [
+      "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int)",
+      "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int,int)",
+      "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int,int,int)",
+      "com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer#addName(java.lang.String,int[],int)"
+    ],
+    "relevant_edges_resolved": 4,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 1,
+    "trigger_tests": [
+      {
+        "test_name": "com.fasterxml.jackson.core.sym.SymbolsViaParserTest::testSymbolTableExpansionBytes",
+        "exception_type": "java.lang.ArrayIndexOutOfBoundsException",
+        "exception_simple_name": "ArrayIndexOutOfBoundsException",
+        "message": "512",
+        "stack_trace_head": [
+          "at com.fasterxml.jackson.core.sym.ByteQuadsCanonicalizer.addName(ByteQuadsCanonicalizer.java:824)",
+          "at com.fasterxml.jackson.core.json.UTF8StreamJsonParser.addName(UTF8StreamJsonParser.java:2340)",
+          "at com.fasterxml.jackson.core.json.UTF8StreamJsonParser.findName(UTF8StreamJsonParser.java:2185)",
+          "at com.fasterxml.jackson.core.json.UTF8StreamJsonParser._parseName(UTF8StreamJsonParser.java:1691)",
+          "at com.fasterxml.jackson.core.json.UTF8StreamJsonParser.nextToken(UTF8StreamJsonParser.java:740)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-jacksoncore/JacksonCore-11",
+    "dry_run_output_dir": "output/defects4j-jacksoncore/JacksonCore-11"
+  }
+}

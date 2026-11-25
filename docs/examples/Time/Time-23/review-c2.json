@@ -1,0 +1,33 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "JodaTime/src/main/java/org/joda/time/DateTimeZone.java",
+    "line" : 571,
+    "message" : "The short ID \"MET\" is now mapped to \"Asia/Tehran\", which is semantically incorrect (MET should refer to Middle European Time, UTC+1).",
+    "reasoning" : "The diff removed the original identity mapping map.put(\"MET\", \"MET\") and added map.put(\"MET\", \"Asia/Tehran\"). This changes the conversion result of getConvertedId(\"MET\") and causes forTimeZone(TimeZone.getTimeZone(\"MET\")) to return a Tehran zone instead of the expected Central European zone.",
+    "suggestion" : "Replace the mapping with the correct full zone ID, e.g., map.put(\"MET\", \"Europe/Paris\") or another appropriate Central European identifier, or keep the original identity mapping if the provider already supports \"MET\".",
+    "related_method" : "DateTimeZone#getConvertedId(java.lang.String)"
+  }, {
+    "severity" : "MEDIUM",
+    "category" : "REGRESSION",
+    "file" : "JodaTime/src/main/java/org/joda/time/DateTimeZone.java",
+    "line" : 564,
+    "message" : "The short ID \"CET\" no longer has a mapping, causing getConvertedId(\"CET\") to return null and potentially throw IllegalArgumentException in forTimeZone.",
+    "reasoning" : "The original code contained map.put(\"CET\", \"CET\"); this entry was removed and no replacement mapping was added. Consequently, forTimeZone(TimeZone.getTimeZone(\"CET\")) will not find a converted ID and may fail if the provider does not recognize \"CET\" directly.",
+    "suggestion" : "Re‑introduce a mapping for \"CET\", e.g., map.put(\"CET\", \"Europe/Paris\") or keep the identity mapping if the provider supports \"CET\".",
+    "related_method" : "DateTimeZone#getConvertedId(java.lang.String)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3969,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 4329,
+    "inputTokens" : 1681,
+    "outputTokens" : 1512
+  }
+}

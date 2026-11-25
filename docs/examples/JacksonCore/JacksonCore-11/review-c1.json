@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java",
+    "line" : 0,
+    "message" : "Removed call to _verifyNeedForRehash() may prevent necessary rehashing when the need‑rehash flag is not copied from the parent canonicalizer.",
+    "reasoning" : "The original code called _verifyNeedForRehash() after clearing _hashShared, with a comment explaining that the need‑rehash flag is not copied from the parent and must be verified. The new version deletes this call, so _needRehash may remain false even when the table size exceeds the threshold, causing the subsequent if (_needRehash) { rehash(); } block to be skipped and leading to potential hash collisions or incorrect canonicalization.",
+    "suggestion" : "Re‑introduce the call to _verifyNeedForRehash() (or otherwise recompute _needRehash) after setting _hashShared = false, ensuring that the rehash logic is triggered when required.",
+    "related_method" : null
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3064,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 740,
+    "inputTokens" : 739,
+    "outputTokens" : 742
+  }
+}

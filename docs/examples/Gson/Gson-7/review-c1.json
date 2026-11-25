@@ -1,0 +1,33 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+    "line" : 951,
+    "message" : "Removal of handling for PEEKED_UNQUOTED causes nextLong() to reject unquoted numeric literals that were previously accepted, leading to IllegalStateException or incorrect parsing.",
+    "reasoning" : "The original code had an else‑if branch that treated PEEKED_UNQUOTED by calling nextUnquotedValue() and then parsing the result as a long. The new version drops the PEEKED_UNQUOTED case, so when p == PEEKED_UNQUOTED the method falls through without consuming the token, breaking the contract that nextLong() can parse unquoted numbers in lenient mode.",
+    "suggestion" : "Re‑introduce the PEEKED_UNQUOTED case (or explicitly document that it is no longer supported) and ensure the token is consumed via nextUnquotedValue() before parsing.",
+    "related_method" : "JsonReader#nextLong(0)"
+  }, {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/stream/JsonReader.java",
+    "line" : 1183,
+    "message" : "Removal of PEEKED_UNQUOTED handling in nextInt() similarly breaks parsing of unquoted integer literals, potentially causing a parsing error or infinite loop.",
+    "reasoning" : "The original implementation handled PEEKED_UNQUOTED by calling nextUnquotedValue() before Integer.parseInt(). The new code omits this branch, so when p == PEEKED_UNQUOTED the token is not consumed and parsing fails, violating the method's contract.",
+    "suggestion" : "Add back the PEEKED_UNQUOTED branch (or clearly document the change) and consume the token with nextUnquotedValue() before parsing the integer.",
+    "related_method" : "JsonReader#nextInt(0)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 4065,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 1574,
+    "inputTokens" : 1021,
+    "outputTokens" : 1170
+  }
+}

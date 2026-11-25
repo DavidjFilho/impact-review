@@ -1,0 +1,30 @@
+{
+  "condition": "C1",
+  "review_id": "Time-10",
+  "scores": {
+    "defect_detection": {
+      "score": 0,
+      "reasoning": "Não há comentários gerados para avaliar."
+    },
+    "interprocedural_impact_awareness": {
+      "score": 0,
+      "reasoning": "Não há comentários gerados para avaliar."
+    },
+    "causal_explanation": {
+      "score": 0,
+      "reasoning": "Não há comentários gerados para avaliar."
+    },
+    "actionability": {
+      "score": 0,
+      "reasoning": "Não há comentários gerados para avaliar."
+    },
+    "hallucination_and_grounding": {
+      "score": 0,
+      "reasoning": "Não há comentários gerados para avaliar."
+    }
+  },
+  "total_score": 0,
+  "max_score": 10,
+  "normalized_score": 0.0,
+  "summary": "O modelo não gerou nenhum comentário de code review para esta condição."
+}

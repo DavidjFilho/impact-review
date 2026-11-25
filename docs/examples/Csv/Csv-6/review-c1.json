@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "src/main/java/org/apache/commons/csv/CSVRecord.java",
+    "line" : 182,
+    "message" : "Removed bounds check can cause ArrayIndexOutOfBoundsException when a mapping refers to a column index beyond the values array length.",
+    "reasoning" : "The original code guarded the array access with `if (col < values.length)`. The new version unconditionally executes `map.put(entry.getKey(), values[col]);`, which will throw if `col` is equal to or greater than `values.length`.",
+    "suggestion" : "Restore the bounds check or ensure that `mapping` never contains indices outside the range of `values`. For example:\n```java\nif (col >= 0 && col < values.length) {\n    map.put(entry.getKey(), values[col]);\n}\n```",
+    "related_method" : "CSVRecord#putIn(1)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2036,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 695,
+    "inputTokens" : 717,
+    "outputTokens" : 502
+  }
+}

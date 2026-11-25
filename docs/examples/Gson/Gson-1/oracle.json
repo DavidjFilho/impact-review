@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Gson-1",
+  "project": "Gson",
+  "bug_id": 1,
+  "stratification": {
+    "caller_density": "medium",
+    "caller_density_label": "Media (2-5 chamadores)",
+    "impacted_callers_count": 2,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "contract_validation_exception"
+  },
+  "provenance": {
+    "revision_fixed": "c6a4f55d1a9b191dbbd958c366091e567191ccab",
+    "revision_buggy_upstream": "4413c299ea09c57b94af8647eec901554c2f5c50",
+    "base_commit_fixed": "c6a4f55d1a9b191dbbd958c366091e567191ccab",
+    "head_commit_buggy": "1e45d3a3ad6af873c211c840141829ca09a7fb84",
+    "report_id": "40",
+    "report_url": "https://github.com/google/gson/issues/40",
+    "patch_path": "data/defects4j/framework/projects/Gson/patches/1.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Gson/trigger_tests/1"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Fix for Issue #40.",
+    "java_files_changed": 1,
+    "patch_lines_added": 1,
+    "patch_lines_removed": 41,
+    "changed_method_ids": [
+      "com.google.gson.TypeInfoFactory#getActualType(java.lang.reflect.Type,java.lang.reflect.Type,java.lang.Class)"
+    ],
+    "impacted_method_ids": [
+      "com.google.gson.TypeInfoFactory#getTypeInfoForField(java.lang.reflect.Field,java.lang.reflect.Type)",
+      "com.google.gson.TypeInfoFactory#extractRealTypes(java.lang.reflect.Type[],java.lang.reflect.Type,java.lang.Class)"
+    ],
+    "relevant_edges_resolved": 3,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 1,
+    "trigger_tests": [
+      {
+        "test_name": "com.google.gson.functional.TypeVariableTest::testSingle",
+        "exception_type": "java.lang.UnsupportedOperationException",
+        "exception_simple_name": "UnsupportedOperationException",
+        "message": "Expecting parameterized type, got class com.google.gson.functional.TypeVariableTest$Bar.",
+        "stack_trace_head": [
+          "at com.google.gson.TypeInfoFactory.getActualType(TypeInfoFactory.java:97)",
+          "at com.google.gson.TypeInfoFactory.getTypeInfoForField(TypeInfoFactory.java:54)",
+          "at com.google.gson.ObjectNavigator.navigateClassFields(ObjectNavigator.java:156)",
+          "at com.google.gson.ObjectNavigator.accept(ObjectNavigator.java:131)",
+          "at com.google.gson.JsonSerializationContextDefault.serialize(JsonSerializationContextDefault.java:56)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases-gson/Gson-1",
+    "dry_run_output_dir": "output/defects4j-gson/Gson-1"
+  }
+}

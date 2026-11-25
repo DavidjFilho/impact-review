@@ -1,0 +1,24 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "src/main/java/com/fasterxml/jackson/core/sym/ByteQuadsCanonicalizer.java",
+    "line" : 879,
+    "message" : "Removing the call to _verifyNeedForRehash() from _verifySharing() can allow a pending rehash to be delayed until after a new entry is added, risking array overflow or incorrect hash placement.",
+    "reasoning" : "The diff deletes the line `_verifyNeedForRehash();` inside _verifySharing(). All addName(...) methods invoke _verifySharing() before inserting a new entry and then call _verifyNeedForRehash() only after the insertion. Previously _verifySharing() also performed the rehash check before any modification, ensuring the hash area was large enough. Skipping this step may let _needRehash remain true while the code writes into the hash area, which can corrupt state or throw IndexOutOfBoundsException.",
+    "suggestion" : "Restore the call to _verifyNeedForRehash() inside _verifySharing(), or alternatively move the rehash verification to occur before any write in each addName method.",
+    "related_method" : "ByteQuadsCanonicalizer#addName(java.lang.String,int) affected by the problem"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2239,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 4974,
+    "inputTokens" : 1854,
+    "outputTokens" : 730
+  }
+}

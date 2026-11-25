@@ -1,0 +1,50 @@
+[ {
+  "id" : "org.joda.time.Days#daysBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Days.java",
+  "signature" : "public static Days daysBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Days</code> representing the number of whole days\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalDate</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in days\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Days daysBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalDate && end instanceof LocalDate) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int days = chrono.days().getDifference(((LocalDate) end).getLocalMillis(), ((LocalDate) start).getLocalMillis());\n        return Days.days(days);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Days.days(amount);\n}"
+}, {
+  "id" : "org.joda.time.Hours#hoursBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Hours.java",
+  "signature" : "public static Hours hoursBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Hours</code> representing the number of whole hours\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalTime</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in hours\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Hours hoursBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalTime && end instanceof LocalTime) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int hours = chrono.hours().getDifference(((LocalTime) end).getLocalMillis(), ((LocalTime) start).getLocalMillis());\n        return Hours.hours(hours);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Hours.hours(amount);\n}"
+}, {
+  "id" : "org.joda.time.Minutes#minutesBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Minutes.java",
+  "signature" : "public static Minutes minutesBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Minutes</code> representing the number of whole minutes\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalTime</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in minutes\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Minutes minutesBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalTime && end instanceof LocalTime) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int minutes = chrono.minutes().getDifference(((LocalTime) end).getLocalMillis(), ((LocalTime) start).getLocalMillis());\n        return Minutes.minutes(minutes);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Minutes.minutes(amount);\n}"
+}, {
+  "id" : "org.joda.time.Months#monthsBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Months.java",
+  "signature" : "public static Months monthsBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Months</code> representing the number of whole months\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalDate</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in months\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Months monthsBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalDate && end instanceof LocalDate) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int months = chrono.months().getDifference(((LocalDate) end).getLocalMillis(), ((LocalDate) start).getLocalMillis());\n        return Months.months(months);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Months.months(amount);\n}"
+}, {
+  "id" : "org.joda.time.Seconds#secondsBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Seconds.java",
+  "signature" : "public static Seconds secondsBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Seconds</code> representing the number of whole seconds\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalTime</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in seconds\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Seconds secondsBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalTime && end instanceof LocalTime) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int seconds = chrono.seconds().getDifference(((LocalTime) end).getLocalMillis(), ((LocalTime) start).getLocalMillis());\n        return Seconds.seconds(seconds);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Seconds.seconds(amount);\n}"
+}, {
+  "id" : "org.joda.time.Weeks#weeksBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Weeks.java",
+  "signature" : "public static Weeks weeksBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Weeks</code> representing the number of whole weeks\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalDate</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in weeks\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Weeks weeksBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalDate && end instanceof LocalDate) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int weeks = chrono.weeks().getDifference(((LocalDate) end).getLocalMillis(), ((LocalDate) start).getLocalMillis());\n        return Weeks.weeks(weeks);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Weeks.weeks(amount);\n}"
+}, {
+  "id" : "org.joda.time.Years#yearsBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+  "file" : "src/main/java/org/joda/time/Years.java",
+  "signature" : "public static Years yearsBetween(ReadablePartial start, ReadablePartial end)",
+  "depth" : 1,
+  "impactedBy" : "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)",
+  "source" : "/**\n * Creates a <code>Years</code> representing the number of whole years\n * between the two specified partial datetimes.\n * <p>\n * The two partials must contain the same fields, for example you can specify\n * two <code>LocalDate</code> objects.\n *\n * @param start  the start partial date, must not be null\n * @param end  the end partial date, must not be null\n * @return the period in years\n * @throws IllegalArgumentException if the partials are null or invalid\n */\npublic static Years yearsBetween(ReadablePartial start, ReadablePartial end) {\n    if (start instanceof LocalDate && end instanceof LocalDate) {\n        Chronology chrono = DateTimeUtils.getChronology(start.getChronology());\n        int years = chrono.years().getDifference(((LocalDate) end).getLocalMillis(), ((LocalDate) start).getLocalMillis());\n        return Years.years(years);\n    }\n    int amount = BaseSingleFieldPeriod.between(start, end, ZERO);\n    return Years.years(amount);\n}"
+} ]

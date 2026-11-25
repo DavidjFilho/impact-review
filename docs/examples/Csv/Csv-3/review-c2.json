@@ -1,0 +1,33 @@
+{
+  "condition" : "C2",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "src/main/java/org/apache/commons/csv/Lexer.java",
+    "line" : 0,
+    "message" : "readEscape() no longer returns escaped meta‑characters (delimiter, escape, quote, comment start) and always returns END_OF_STREAM for any character after a backslash.",
+    "reasoning" : "The diff removed the conditional that returned the escaped character when it was a meta‑character. Callers (CSVLexer.parseSimpleToken and CSVLexer.parseEncapsulatedToken) rely on readEscape() returning the unescaped character; they treat END_OF_STREAM as an error and append the original backslash and following char, causing escaped delimiters/quotes to be parsed incorrectly.",
+    "suggestion" : "Restore the original conditional logic (if (isDelimiter(c) || isEscape(c) || isQuoteChar(c) || isCommentStart(c)) return c;) so that escaped meta‑characters are correctly unescaped, or adjust the callers to handle the new contract, but the former matches the intended CSV parsing behavior.",
+    "related_method" : "org.apache.commons.csv.CSVLexer#parseSimpleToken(2)"
+  }, {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "src/main/java/org/apache/commons/csv/Lexer.java",
+    "line" : 0,
+    "message" : "readEscape() regression also breaks parsing of encapsulated tokens that contain escaped quote characters.",
+    "reasoning" : "CSVLexer.parseEncapsulatedToken also calls readEscape() and expects it to return the unescaped quote when the escape sequence is \\\" (or similar). With the removed conditional it now returns END_OF_STREAM, leading to the method treating it as an unexpected character and corrupting the token content.",
+    "suggestion" : "Same fix as above: reinstate the meta‑character check in readEscape() or update parseEncapsulatedToken to handle the new return value, preserving correct unescaping.",
+    "related_method" : "org.apache.commons.csv.CSVLexer#parseEncapsulatedToken(1)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2727,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 6087,
+    "inputTokens" : 1907,
+    "outputTokens" : 981
+  }
+}

@@ -1,0 +1,51 @@
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+org.joda.time.Period#normalizedStandard(org.joda.time.PeriodType)
+
+Impacted caller outside the diff:
+
+File:
+src/main/java/org/joda/time/Period.java
+
+Method:
+org.joda.time.Period#normalizedStandard()
+
+Relationship:
+Period.normalizedStandard()
+CALLS
+Period.normalizedStandard()
+
+Depth:
+1
+
+Source:
+//-----------------------------------------------------------------------
+/**
+ * Normalizes this period using standard rules, assuming a 12 month year,
+ * 7 day week, 24 hour day, 60 minute hour and 60 second minute.
+ * <p>
+ * This method allows you to normalize a period.
+ * However to achieve this it makes the assumption that all years are
+ * 12 months, all weeks are 7 days, all days are 24 hours,
+ * all hours are 60 minutes and all minutes are 60 seconds. This is not
+ * true when daylight savings time is considered, and may also not be true
+ * for some chronologies. However, it is included as it is a useful operation
+ * for many applications and business rules.
+ * <p>
+ * If the period contains years or months, then the months will be
+ * normalized to be between 0 and 11. The days field and below will be
+ * normalized as necessary, however this will not overflow into the months
+ * field. Thus a period of 1 year 15 months will normalize to 2 years 3 months.
+ * But a period of 1 month 40 days will remain as 1 month 40 days.
+ * <p>
+ * The result will always have a <code>PeriodType</code> of standard, thus
+ * days will be grouped into weeks.
+ *
+ * @return a normalized period equivalent to this period
+ * @throws ArithmeticException if any field is too large to be represented
+ * @since 1.5
+ */
+public Period normalizedStandard() {
+    return normalizedStandard(PeriodType.standard());
+}

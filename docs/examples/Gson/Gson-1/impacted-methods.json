@@ -1,0 +1,15 @@
+[ {
+  "id" : "com.google.gson.TypeInfoFactory#getTypeInfoForField(java.lang.reflect.Field,java.lang.reflect.Type)",
+  "file" : "gson/src/main/java/com/google/gson/TypeInfoFactory.java",
+  "signature" : "public static TypeInfo getTypeInfoForField(Field f, Type typeDefiningF)",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.TypeInfoFactory#getActualType(java.lang.reflect.Type,java.lang.reflect.Type,java.lang.Class)",
+  "source" : "/**\n * Evaluates the \"actual\" type for the field.  If the field is a \"TypeVariable\" or has a\n * \"TypeVariable\" in a parameterized type then it evaluates the real type.\n *\n * @param f the actual field object to retrieve the type from\n * @param typeDefiningF the type that contains the field {@code f}\n * @return the type information for the field\n */\npublic static TypeInfo getTypeInfoForField(Field f, Type typeDefiningF) {\n    Class<?> classDefiningF = TypeUtils.toRawClass(typeDefiningF);\n    Type type = f.getGenericType();\n    Type actualType = getActualType(type, typeDefiningF, classDefiningF);\n    return new TypeInfo(actualType);\n}"
+}, {
+  "id" : "com.google.gson.TypeInfoFactory#extractRealTypes(java.lang.reflect.Type[],java.lang.reflect.Type,java.lang.Class)",
+  "file" : "gson/src/main/java/com/google/gson/TypeInfoFactory.java",
+  "signature" : "private static Type[] extractRealTypes(Type[] actualTypeArguments, Type parentType, Class<?> rawParentClass)",
+  "depth" : 1,
+  "impactedBy" : "com.google.gson.TypeInfoFactory#getActualType(java.lang.reflect.Type,java.lang.reflect.Type,java.lang.Class)",
+  "source" : "// Evaluate type on this type\nprivate static Type[] extractRealTypes(Type[] actualTypeArguments, Type parentType, Class<?> rawParentClass) {\n    Preconditions.checkNotNull(actualTypeArguments);\n    Type[] retTypes = new Type[actualTypeArguments.length];\n    for (int i = 0; i < actualTypeArguments.length; ++i) {\n        retTypes[i] = getActualType(actualTypeArguments[i], parentType, rawParentClass);\n    }\n    return retTypes;\n}"
+} ]

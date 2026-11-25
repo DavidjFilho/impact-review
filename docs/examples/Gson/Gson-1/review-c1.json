@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "REGRESSION",
+    "file" : "gson/src/main/java/com/google/gson/TypeInfoFactory.java",
+    "line" : 94,
+    "message" : "Removed handling for TypeVariable<?> causes UnsupportedOperationException for generic type variables that were previously resolved.",
+    "reasoning" : "The original code had an else-if branch for `typeToEvaluate instanceof TypeVariable<?>` that used `extractTypeForHierarchy` to resolve the actual type; the new version deletes this branch, so any call that passes a TypeVariable will now fall through to the final `throw new UnsupportedOperationException`, breaking existing callers that relied on successful resolution.",
+    "suggestion" : "Re‑introduce the TypeVariable handling (or a compatible resolution strategy) so that the method returns the resolved type instead of throwing, or update all callers to handle the exception if the change is intentional.",
+    "related_method" : "TypeInfoFactory#resolveTypeVariable(2) affected by the problem"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 2385,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 2835,
+    "inputTokens" : 1221,
+    "outputTokens" : 529
+  }
+}

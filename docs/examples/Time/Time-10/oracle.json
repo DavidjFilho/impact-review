@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Time-10",
+  "project": "Time",
+  "bug_id": 10,
+  "stratification": {
+    "caller_density": "high",
+    "caller_density_label": "Alta (6-10 chamadores)",
+    "impacted_callers_count": 7,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "parsing_bounds_or_domain_exception"
+  },
+  "provenance": {
+    "revision_fixed": "3a413d7844c22dc6ddd50bf5d0d55ff3589e47ac",
+    "revision_buggy_upstream": "efce99164f0bbd2c70e7f9d71884a32473e02c6d",
+    "base_commit_fixed": "3a413d7844c22dc6ddd50bf5d0d55ff3589e47ac",
+    "head_commit_buggy": "cf6054c464d397a818536b7438d7ed4259831c3f",
+    "report_id": "22",
+    "report_url": "https://github.com/JodaOrg/joda-time/issues/22",
+    "patch_path": "data/defects4j/framework/projects/Time/patches/10.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Time/trigger_tests/10"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Days.daysBetween fails for MonthDay\n\nProblems around leap year\nFixes #22",
+    "java_files_changed": 1,
+    "patch_lines_added": 1,
+    "patch_lines_removed": 2,
+    "changed_method_ids": [
+      "org.joda.time.base.BaseSingleFieldPeriod#between(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial,org.joda.time.ReadablePeriod)"
+    ],
+    "impacted_method_ids": [
+      "org.joda.time.Days#daysBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+      "org.joda.time.Hours#hoursBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+      "org.joda.time.Minutes#minutesBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+      "org.joda.time.Months#monthsBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+      "org.joda.time.Seconds#secondsBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+      "org.joda.time.Weeks#weeksBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)",
+      "org.joda.time.Years#yearsBetween(org.joda.time.ReadablePartial,org.joda.time.ReadablePartial)"
+    ],
+    "relevant_edges_resolved": 7,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 2,
+    "trigger_tests": [
+      {
+        "test_name": "org.joda.time.TestDays::testFactory_daysBetween_RPartial_MonthDay",
+        "exception_type": "org.joda.time.IllegalFieldValueException",
+        "exception_simple_name": "IllegalFieldValueException",
+        "message": "Value 29 for dayOfMonth must be in the range [1,28]",
+        "stack_trace_head": [
+          "at org.joda.time.field.FieldUtils.verifyValueBounds(FieldUtils.java:220)",
+          "at org.joda.time.field.PreciseDurationDateTimeField.set(PreciseDurationDateTimeField.java:78)",
+          "at org.joda.time.chrono.BaseChronology.set(BaseChronology.java:240)",
+          "at org.joda.time.base.BaseSingleFieldPeriod.between(BaseSingleFieldPeriod.java:104)",
+          "at org.joda.time.Days.daysBetween(Days.java:141)"
+        ]
+      },
+      {
+        "test_name": "org.joda.time.TestMonths::testFactory_monthsBetween_RPartial_MonthDay",
+        "exception_type": "org.joda.time.IllegalFieldValueException",
+        "exception_simple_name": "IllegalFieldValueException",
+        "message": "Value 29 for dayOfMonth must be in the range [1,28]",
+        "stack_trace_head": [
+          "at org.joda.time.field.FieldUtils.verifyValueBounds(FieldUtils.java:220)",
+          "at org.joda.time.field.PreciseDurationDateTimeField.set(PreciseDurationDateTimeField.java:78)",
+          "at org.joda.time.chrono.BaseChronology.set(BaseChronology.java:240)",
+          "at org.joda.time.base.BaseSingleFieldPeriod.between(BaseSingleFieldPeriod.java:104)",
+          "at org.joda.time.Months.monthsBetween(Months.java:161)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases/Time-10",
+    "dry_run_output_dir": "output/defects4j/Time-10"
+  }
+}

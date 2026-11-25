@@ -1,0 +1,15 @@
+[ {
+  "id" : "com.fasterxml.jackson.core.filter.FilteringParserDelegate#nextValue()",
+  "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+  "signature" : "public JsonToken nextValue() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.fasterxml.jackson.core.filter.FilteringParserDelegate#nextToken()",
+  "source" : "@Override\npublic JsonToken nextValue() throws IOException {\n    // Re-implemented same as ParserMinimalBase:\n    JsonToken t = nextToken();\n    if (t == JsonToken.FIELD_NAME) {\n        t = nextToken();\n    }\n    return t;\n}"
+}, {
+  "id" : "com.fasterxml.jackson.core.filter.FilteringParserDelegate#skipChildren()",
+  "file" : "src/main/java/com/fasterxml/jackson/core/filter/FilteringParserDelegate.java",
+  "signature" : "public JsonParser skipChildren() throws IOException",
+  "depth" : 1,
+  "impactedBy" : "com.fasterxml.jackson.core.filter.FilteringParserDelegate#nextToken()",
+  "source" : "/**\n * Need to override, re-implement similar to how method defined in\n * {@link com.fasterxml.jackson.core.base.ParserMinimalBase}, to keep\n * state correct here.\n */\n@Override\npublic JsonParser skipChildren() throws IOException {\n    if ((_currToken != JsonToken.START_OBJECT) && (_currToken != JsonToken.START_ARRAY)) {\n        return this;\n    }\n    int open = 1;\n    // Since proper matching of start/end markers is handled\n    // by nextToken(), we'll just count nesting levels here\n    while (true) {\n        JsonToken t = nextToken();\n        if (t == null) {\n            // not ideal but for now, just return\n            return this;\n        }\n        if (t.isStructStart()) {\n            ++open;\n        } else if (t.isStructEnd()) {\n            if (--open == 0) {\n                return this;\n            }\n        }\n    }\n}"
+} ]

@@ -1,0 +1,24 @@
+{
+  "condition" : "C1",
+  "parsed" : true,
+  "error" : null,
+  "comments" : [ {
+    "severity" : "HIGH",
+    "category" : "BUG",
+    "file" : "src/main/java/org/apache/commons/csv/ExtendedBufferedReader.java",
+    "line" : 58,
+    "message" : "Line counting no longer works for files that use '\\r' (old‑Mac) line endings.",
+    "reasoning" : "The original implementation incremented lineCounter on '\\r' or on '\\n' when the previous character was not '\\r', correctly handling both CR and CRLF line endings. The new code only increments when current == '\\n', dropping the '\\r' case, so lines terminated solely by '\\r' are never counted.",
+    "suggestion" : "Restore the original condition or an equivalent check, e.g.,\n```java\nif (current == '\\r' || (current == '\\n' && lastChar != '\\r')) {\n    lineCounter++;\n}\n```",
+    "related_method" : "ExtendedBufferedReader#read(0)"
+  } ],
+  "metadata" : {
+    "model" : "gpt-oss:120b",
+    "temperature" : 0.1,
+    "durationMillis" : 3278,
+    "systemPromptChars" : 2183,
+    "userPromptChars" : 674,
+    "inputTokens" : 708,
+    "outputTokens" : 984
+  }
+}

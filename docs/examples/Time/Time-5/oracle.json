@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "oracle_source": "defects4j_ground_truth",
+  "case_id": "Time-5",
+  "project": "Time",
+  "bug_id": 5,
+  "stratification": {
+    "caller_density": "low",
+    "caller_density_label": "Baixa (1 chamador)",
+    "impacted_callers_count": 1,
+    "impacted_limit_reached": false,
+    "patch_change_type": "mixed",
+    "file_scope": "single_file",
+    "trigger_symptom": "contract_validation_exception"
+  },
+  "provenance": {
+    "revision_fixed": "a6cb59ed2280ab0a32995fa8b5f1a7b0d47cb815",
+    "revision_buggy_upstream": "a38b5e0c620a4a4dc310d35105e3e432c4e91fc3",
+    "base_commit_fixed": "a6cb59ed2280ab0a32995fa8b5f1a7b0d47cb815",
+    "head_commit_buggy": "8859accc6c5b4c39df59c62b921a28ad4cd2c03a",
+    "report_id": "79",
+    "report_url": "https://github.com/JodaOrg/joda-time/issues/79",
+    "patch_path": "data/defects4j/framework/projects/Time/patches/5.src.patch",
+    "patch_directory_prefix": null,
+    "trigger_tests_path": "data/defects4j/framework/projects/Time/trigger_tests/5"
+  },
+  "defect_evidence": {
+    "fixed_commit_message": "Fix handling of PeriodType when either years or months missing\n\nFixes #79",
+    "java_files_changed": 1,
+    "patch_lines_added": 6,
+    "patch_lines_removed": 12,
+    "changed_method_ids": [
+      "org.joda.time.Period#normalizedStandard(org.joda.time.PeriodType)"
+    ],
+    "impacted_method_ids": [
+      "org.joda.time.Period#normalizedStandard()"
+    ],
+    "relevant_edges_resolved": 1,
+    "relevant_edges_heuristic": 0,
+    "trigger_tests_count": 3,
+    "trigger_tests": [
+      {
+        "test_name": "org.joda.time.TestPeriod_Basics::testNormalizedStandard_periodType_months1",
+        "exception_type": "java.lang.UnsupportedOperationException",
+        "exception_simple_name": "UnsupportedOperationException",
+        "message": "Field is not supported",
+        "stack_trace_head": [
+          "at org.joda.time.PeriodType.setIndexedField(PeriodType.java:690)",
+          "at org.joda.time.Period.withYears(Period.java:896)",
+          "at org.joda.time.Period.normalizedStandard(Period.java:1631)",
+          "at org.joda.time.TestPeriod_Basics.testNormalizedStandard_periodType_months1(TestPeriod_Basics.java:1522)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      },
+      {
+        "test_name": "org.joda.time.TestPeriod_Basics::testNormalizedStandard_periodType_months2",
+        "exception_type": "java.lang.UnsupportedOperationException",
+        "exception_simple_name": "UnsupportedOperationException",
+        "message": "Field is not supported",
+        "stack_trace_head": [
+          "at org.joda.time.PeriodType.setIndexedField(PeriodType.java:690)",
+          "at org.joda.time.Period.withYears(Period.java:896)",
+          "at org.joda.time.Period.normalizedStandard(Period.java:1631)",
+          "at org.joda.time.TestPeriod_Basics.testNormalizedStandard_periodType_months2(TestPeriod_Basics.java:1529)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      },
+      {
+        "test_name": "org.joda.time.TestPeriod_Basics::testNormalizedStandard_periodType_monthsWeeks",
+        "exception_type": "java.lang.UnsupportedOperationException",
+        "exception_simple_name": "UnsupportedOperationException",
+        "message": "Field is not supported",
+        "stack_trace_head": [
+          "at org.joda.time.PeriodType.setIndexedField(PeriodType.java:690)",
+          "at org.joda.time.Period.withYears(Period.java:896)",
+          "at org.joda.time.Period.normalizedStandard(Period.java:1631)",
+          "at org.joda.time.TestPeriod_Basics.testNormalizedStandard_periodType_monthsWeeks(TestPeriod_Basics.java:1557)",
+          "at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)"
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "case_dir": "data/defects4j-cases/Time-5",
+    "dry_run_output_dir": "output/defects4j/Time-5"
+  }
+}

@@ -1,0 +1,63 @@
+STRUCTURAL IMPACT CONTEXT
+
+Changed method:
+com.google.gson.TypeInfoFactory#getActualType(java.lang.reflect.Type,java.lang.reflect.Type,java.lang.Class)
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/TypeInfoFactory.java
+
+Method:
+com.google.gson.TypeInfoFactory#getTypeInfoForField(java.lang.reflect.Field,java.lang.reflect.Type)
+
+Relationship:
+TypeInfoFactory.getTypeInfoForField()
+CALLS
+TypeInfoFactory.getActualType()
+
+Depth:
+1
+
+Source:
+/**
+ * Evaluates the "actual" type for the field.  If the field is a "TypeVariable" or has a
+ * "TypeVariable" in a parameterized type then it evaluates the real type.
+ *
+ * @param f the actual field object to retrieve the type from
+ * @param typeDefiningF the type that contains the field {@code f}
+ * @return the type information for the field
+ */
+public static TypeInfo getTypeInfoForField(Field f, Type typeDefiningF) {
+    Class<?> classDefiningF = TypeUtils.toRawClass(typeDefiningF);
+    Type type = f.getGenericType();
+    Type actualType = getActualType(type, typeDefiningF, classDefiningF);
+    return new TypeInfo(actualType);
+}
+
+Impacted caller outside the diff:
+
+File:
+gson/src/main/java/com/google/gson/TypeInfoFactory.java
+
+Method:
+com.google.gson.TypeInfoFactory#extractRealTypes(java.lang.reflect.Type[],java.lang.reflect.Type,java.lang.Class)
+
+Relationship:
+TypeInfoFactory.extractRealTypes()
+CALLS
+TypeInfoFactory.getActualType()
+
+Depth:
+1
+
+Source:
+// Evaluate type on this type
+private static Type[] extractRealTypes(Type[] actualTypeArguments, Type parentType, Class<?> rawParentClass) {
+    Preconditions.checkNotNull(actualTypeArguments);
+    Type[] retTypes = new Type[actualTypeArguments.length];
+    for (int i = 0; i < actualTypeArguments.length; ++i) {
+        retTypes[i] = getActualType(actualTypeArguments[i], parentType, rawParentClass);
+    }
+    return retTypes;
+}
