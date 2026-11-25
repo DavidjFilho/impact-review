@@ -2,8 +2,10 @@
 
 Protótipo acadêmico em Java 17 que avalia o impacto de **Change Impact Analysis (CIA)** em revisões automatizadas de código com Large Language Models (LLMs), comparando a condição **Diff-Only (C1)** com a condição **Diff + CIA (C2)**.
 
-> 📖 **Documentação técnica e metodológica em `docs/`:**
+> 📖 **Documentação técnica, resultados e estudos de caso em `docs/`:**
 > - **Metodologia, Protocolo Avaliacional e Ameaças à Validade:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
+> - **Resultados Detalhados do Experimento Defects4J (Fase 2, n = 50):** [docs/DEFECTS4J_RESULTS.md](docs/DEFECTS4J_RESULTS.md)
+> - **12 Estudos de Caso Completos (3 por projeto, com diffs, CIA, prompts e julgamentos):** [docs/examples/README.md](docs/examples/README.md)
 > - **Setup e Pipeline do Dataset Defects4J (Fluxo Atual):** [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md)
 > - **Análise Estática de Impacto (CIA) Explicada:** [docs/CIA_STATIC_ANALYSIS.md](docs/CIA_STATIC_ANALYSIS.md)
 

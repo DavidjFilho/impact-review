@@ -5,7 +5,7 @@ Este documento apresenta os fundamentos científicos, o protocolo experimental (
 > [!IMPORTANT]
 > **Evolução Metodológica do Dataset (Fase 1 → Fase 2):**
 > - **Fase 1 — Estudo Piloto (20 PRs sintéticos no Joda-Time):** documentada nas Seções 2–5 e 7 como registro histórico. O piloto evidenciou falhas excessivamente simples e forte efeito teto em detecção e acionabilidade (`2.00 / 2.00` em C1 e C2), motivando a transição para falhas reais.
-> - **Fase 2 — Direcionamento Atual (Defeitos Reais do Defects4J — Amostra Oficial `n = 50`):** substitui os patches sintéticos por bugs reais catalogados no benchmark **Defects4J** (*Just, Jalali & Ernst, 2014*), sem geração de mutações ou oráculos artificiais por LLM. A amostra oficial compreende **50 casos reais elegíveis** sorteados com semente fixa (`seed = 42`, a partir de 52 elegíveis dentre 86 bugs ativos em `Time`, `Csv`, `Gson` e `JacksonCore`), estratificados principalmente por **Densidade de Chamadores** (`low`: 1, `medium`: 2–5, `high`: 6–10). O setup, a automação (`prepare-defects4j.py`, `validate-defects4j.py`, `build-defects4j-dataset.py`), o funil completo e a estratificação estão detalhados em [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md).
+> - **Fase 2 — Experimento Principal Concluído (Defeitos Reais do Defects4J — `n = 50`):** substitui os patches sintéticos por bugs reais catalogados no benchmark **Defects4J** (*Just, Jalali & Ernst, 2014*), sem geração de mutações ou oráculos artificiais por LLM. A amostra oficial compreende **50 casos reais elegíveis** sorteados com semente fixa (`seed = 42`, a partir de 52 elegíveis dentre 86 bugs ativos em `Time`, `Csv`, `Gson` e `JacksonCore`), estratificados principalmente por **Densidade de Chamadores** (`low`: 1, `medium`: 2–5, `high`: 6–10). Os resultados empíricos resumidos estão na **Seção 7.6**, o relatório completo está em [DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md) e 12 estudos de caso completos (3 por projeto) estão em [examples/README.md](examples/README.md). O setup e a automação estão em [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md).
 > - O detalhamento técnico do analisador estático de impacto está em [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md).
 
 ---
@@ -413,6 +413,37 @@ python3 scripts/human-agreement.py agree --annotations output/human-eval/ann-A.c
 
 > [!WARNING]
 > **Status:** protocolo especificado e ferramental (`scripts/human-agreement.py`) implementado, porém a **avaliação humana prévia não será conduzida neste ciclo devido a restrições de cronograma e disponibilidade de anotadores independentes**. Essa limitação é formalmente tratada como ameaça prioritária à validade de construto na **Seção 8.1**, e a execução da calibração humana cega fica registrada como trabalho futuro imediato.
+
+---
+
+### 7.6 Resultados Empíricos da Fase 2 — Experimento Principal com Defects4J (`n = 50`)
+
+Na Fase 2, o experimento completo foi executado sobre os **50 defeitos reais elegíveis** do Defects4J (`Time`, `Csv`, `Gson` e `JacksonCore`; `seed = 42`), com o mesmo revisor (`gpt-oss:120b`, `T = 0.1`) e juiz *pointwise* (`gemini-3.1-pro-preview`, `T = 0.0`, `reasoning_effort = low`, direção `fixed -> buggy` explícita e regra anti-*name-dropping*). O relatório estatístico completo está em [DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md) e 12 estudos de caso completos (3 por projeto) estão em [examples/README.md](examples/README.md).
+
+| Dimensão (`n = 50` pares) | Média C1 ± DP | Média C2 ± DP | $\Delta$ (C2 − C1) | `C2>C1 / = / C1>C2` | $d_z$ | Wilcoxon $p$ (bilat.) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1. Detecção do Defeito** | 1.88 ± 0.44 | 1.92 ± 0.34 | +0.04 | `1 / 49 / 0` | 0.14 | 0.784 |
+| **2. Consciência Interprocedural (primária)** | **0.60 ± 0.57** | **1.58 ± 0.76** | **+0.98 ± 0.87** | **`37 / 10 / 3`** | **1.13** *(muito grande)* | **< 0.001** |
+| **3. Explicação Causal** | 1.86 ± 0.45 | 1.92 ± 0.34 | +0.06 | `2 / 48 / 0` | 0.19 | 0.590 |
+| **4. Acionabilidade** | 1.86 ± 0.45 | 1.96 ± 0.28 | +0.10 | `4 / 46 / 0` | 0.27 | 0.298 |
+| **5. Grounding / Não-Alucinação** | 1.76 ± 0.48 | 1.92 ± 0.27 | +0.16 | `8 / 41 / 1` | 0.34 | 0.094 *(t: p=0.019)* |
+| **TOTAL (Escala 0–10)** | **7.96 ± 1.78** | **9.30 ± 1.52** | **+1.34 ± 1.60** | **`39 / 7 / 4`** *(78,0% C2)* | **0.84** *(grande)* | **< 0.001** |
+
+#### Desempenho por Estrato de Densidade de Chamadores (`caller_density`)
+
+| Estrato | $n$ | $\Delta$ Interprocedural (Wilcoxon $p$) | $\Delta$ Total (Wilcoxon $p$) | `C2>C1 / = / C1>C2` |
+| :--- | :---: | :---: | :---: | :---: |
+| **`low` (1 chamador)** | 18 | +0.83 ($p = 0.0032$) | +1.22 ($p = 0.0015$) | `14 / 2 / 2` |
+| **`medium` (2–5 chamadores)** | 21 | **+1.14** ($p = 0.0003$) | **+1.67** ($p = 0.0003$) | `17 / 3 / 1` |
+| **`high` (6–10 chamadores)** | 11 | +0.91 ($p = 0.0273$) | +0.91 ($p = 0.0273$) | `8 / 2 / 1` |
+
+#### Desempenho por Projeto (Generalização)
+- **`Csv`** ($n = 10$): $\Delta_{\text{Total}} = +2.30$ ($p = 0.0039$), `9 / 1 / 0` — destaque para `Csv-3` (`0/10` → `10/10`).
+- **`Time`** ($n = 14$): $\Delta_{\text{Total}} = +1.43$ ($p = 0.0036$), `12 / 0 / 2`.
+- **`JacksonCore`** ($n = 19$): $\Delta_{\text{Total}} = +0.95$ ($p = 0.0013$), `14 / 4 / 1`.
+- **`Gson`** ($n = 7$): $\Delta_{\text{Total}} = +0.86$ ($p = 0.1875$), `4 / 2 / 1`.
+
+**Síntese comparativa Fase 1 (sintético, $n=20$) vs. Fase 2 (Defects4J real, $n=50$):** enquanto na Fase 1 o ganho total ($\Delta = +0.45$, $p = 0.095$) não atingiu significância bilateral devido ao efeito teto dos patches sintéticos, na Fase 2 com defeitos reais tanto a **Consciência Interprocedural** ($\Delta = +0.98$, $d_z = 1.13$, $p < 0.001$) quanto a **Nota Total** ($\Delta = +1.34$, $d_z = 0.84$, $p < 0.001$) apresentaram efeitos grandes e altamente significativos, consistentes nos 3 estratos de densidade de chamadores e nos 4 projetos avaliados.
 
 ---
 
