@@ -73,7 +73,7 @@ flowchart TD
 
 ## 2. Dataset Experimental — Defects4J (`n = 50`)
 
-O experimento utiliza defeitos reais catalogados no benchmark **Defects4J** (*Just, Jalali & Ernst, 2014*), a partir da revisão Git `8c16da8230843cdc918eaf4ddb449637f02b83c6`.
+O experimento utiliza defeitos reais catalogados no benchmark **Defects4J**, a partir da revisão Git `8c16da8230843cdc918eaf4ddb449637f02b83c6`.
 
 ### 2.1 Critérios de Elegibilidade e Amostragem
 A partir de **86 bugs ativos** em quatro projetos Java compatíveis com `src/main/java` (`JacksonCore`, `Time`, `Csv` e `Gson`), aplicaram-se dois critérios objetivos *a priori*:
@@ -139,7 +139,7 @@ A rubrica avalia cada revisão em cinco dimensões (escala ordinal de `0` a `2` 
 | **1. Detecção do Defeito (`defect_detection`)** | 0–2 | Primária | Identificou a regressão descrita no oráculo? | *Wang et al. (2025)*; *Tantithamthavorn et al. (2026)* |
 | **2. Consciência Interprocedural (`interprocedural_impact_awareness`)** | 0–2 | Primária (CIA) | Relacionou tecnicamente a falha aos chamadores fora do diff? | *Göçmen et al. (2025)* |
 | **3. Explicação Causal (`causal_explanation`)** | 0–2 | Secundária | Explicou corretamente o mecanismo da falha? | *Tantithamthavorn et al. (2026)* |
-| **4. Acionabilidade (`actionability`)** | 0–2 | Secundária | Propôs uma correção concreta e útil? | *Tantithamthavorn et al. (2026)*; *Bosu et al. (2015)* |
+| **4. Acionabilidade (`actionability`)** | 0–2 | Secundária | Propôs uma correção concreta e útil? | *Tantithamthavorn et al. (2026)* |
 | **5. Grounding (`hallucination_and_grounding`)** | 0–2 | Secundária | Fundamentou as afirmações no código real, sem alucinações? | *Wang et al. (2025)*; *Tantithamthavorn et al. (2026)* |
 
 **Critérios por dimensão:**
@@ -199,7 +199,7 @@ Para calibrar a confiabilidade do juiz automatizado (*Wang et al., 2025*), o rep
 
 ## 6. Ameaças à Validade (*Threats to Validity*)
 
-Seguindo a taxonomia clássica de Engenharia de Software Empírica (*Wohlin et al., 2012*), apresentamos as principais ameaças à validade do desenho experimental e as mitigações adotadas ou limitações assumidas.
+Apresentamos as principais ameaças à validade do desenho experimental e as mitigações adotadas ou limitações assumidas.
 
 ### 6.1 Validade da Avaliação / Construto (*Construct Validity*)
 
@@ -220,7 +220,7 @@ Seguindo a taxonomia clássica de Engenharia de Software Empírica (*Wohlin et a
 
 ### 6.2 Validade Interna (*Internal Validity*)
 
-1. **Possível memorização de defeitos históricos (*Sallou et al., 2024*):**
+1. **Possível memorização de defeitos históricos:**
    - Bugs históricos do Defects4J são públicos e podem ter integrado o pré-treinamento dos LLMs revisores. Como C1 e C2 recebem exatamente o mesmo diff sob o mesmo modelo e temperatura, eventual memorização tende a elevar C1 e comprimir $\Delta = C2 - C1$, podendo reduzir o poder de discriminação em casos memorizados.
 
 2. **Variabilidade das respostas dos LLMs:**
@@ -322,12 +322,8 @@ impact-review/
 
 ---
 
-## 9. Referências Científicas
+## 9. Referências
 
 1. **Wang et al. (2025)**: *Can LLMs Replace Human Evaluators? An Empirical Study of LLM-as-a-Judge in Software Engineering*. Fundamenta o uso de avaliação individual (*pointwise*) baseada em saída (*output-based*) com critérios explícitos e discute vieses de juízes automatizados em Engenharia de Software.
 2. **Tantithamthavorn et al. (2026)**: *RovoDev Code Reviewer: A Large-Scale Online Evaluation of LLM-based Code Review Automation at Atlassian*. Investiga a relação entre contexto fornecido ao LLM e a qualidade prática dos comentários de revisão de código (exatidão factual, explicação causal, acionabilidade e controle de alucinações).
 3. **Göçmen, Cezayir e Tüzün (2025)**: *Enhanced code reviews using pull request based change impact analysis* (CHID: *Context-aware Hierarchical Impact Detection*). Fundamenta o uso de análise de impacto baseada em grafos de chamadas para apoiar revisões de pull requests.
-4. **Just, Jalali e Ernst (2014)**: *Defects4J: A Database of Existing Faults to Enable Controlled Testing Studies for Java Programs* (ISSTA 2014). Benchmark de defeitos reais em projetos Java utilizado no experimento.
-5. **Sallou, Durieux e Panichella (2024)**: *Breaking the Silence: the Threats of Using LLMs in Software Engineering* (ICSE-NIER 2024). Discute memorização e contaminação de dados em benchmarks públicos como ameaça à validade de estudos com LLMs.
-6. **Bosu, Greiler e Bird (2015)**: *Characteristics of Useful Code Reviews: An Empirical Study at Microsoft* (MSR 2015). Referência clássica sobre utilidade e acionabilidade de comentários em revisões de código.
-7. **Wohlin et al. (2012)**: *Experimentation in Software Engineering* (Springer, 2012). Taxonomia padrão para classificação e tratamento de ameaças à validade (*Construct*, *Internal*, *External* e *Conclusion Validity*).
