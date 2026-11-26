@@ -16,7 +16,7 @@ Este documento descreve o procedimento completo e reproduzível para configurar 
 5. [Como o Defects4J funciona neste projeto](#5-como-o-defects4j-funciona-neste-projeto)
 6. [Uso dos scripts automatizados](#6-uso-dos-scripts-automatizados)
 7. [Artefatos e manifestos gerados](#7-artefatos-e-manifestos-gerados)
-8. [Resultados de referência no projeto `Time` (26 bugs ativos)](#8-resultados-de-referência-no-projeto-time-26-bugs-ativos)
+8. [Resultados Consolidados nos 4 Projetos e Dataset Oficial (50 Casos)](#8-resultados-consolidados-nos-4-projetos-e-dataset-oficial-50-casos)
 9. [Expandindo para outros projetos do Defects4J](#9-expandindo-para-outros-projetos-do-defects4j)
 10. [Cuidados metodológicos](#10-cuidados-metodológicos)
 
@@ -24,15 +24,15 @@ Este documento descreve o procedimento completo e reproduzível para configurar 
 
 ## 1. Por que Defects4J e qual escopo é coberto aqui
 
-Na fase inicial do ImpactReview, utilizou-se um conjunto de 20 patches sintéticos gerados por LLM sobre o Joda-Time. Essa estratégia apresentou limitações (falhas simples demais, frequentemente identificáveis apenas pelo diff, com pouca diferenciação entre C1 e C2 e oráculos artificiais).
+Na fase inicial do ImpactReview, utilizou-se um conjunto de 20 patches sintéticos gerados por LLM sobre o Joda-Time. Essa estratégia apresentou limitações (falhas simples demais, frequentemente identificáveis apenas pelo diff, com efeito teto e oráculos artificiais).
 
-Para elevar a validade externa do experimento, o dataset passou a ser fundamentado em **falhas reais catalogadas no Defects4J**:
+Para elevar o realismo do experimento, o dataset passou a ser fundamentado em **falhas reais catalogadas no Defects4J**:
 
 - **Repositório upstream:** `https://github.com/rjust/defects4j`
 - **Fork utilizado neste projeto:** `https://github.com/Brunonaive03/defects4j`
 - **Revisão Git de referência registrada:** `8c16da8230843cdc918eaf4ddb449637f02b83c6`
 
-O escopo inicial compreende os **26 bugs ativos** do projeto **`Time` (Joda-Time)** (`Time-1` a `Time-20` e `Time-22` a `Time-27`; `Time-21` é depreciado no benchmark). Este guia cobre a **preparação do dataset e a validação estrutural (dry-run)** — sem chamadas a LLMs e sem geração sintética de patches ou oráculos.
+O experimento principal cobre **4 projetos Java** (`JacksonCore`, `Time`, `Csv` e `Gson`), partindo de **86 bugs ativos** até a amostra oficial fixada de **50 defeitos reais elegíveis** (`JacksonCore`: 19, `Time`: 14, `Csv`: 10, `Gson`: 7; `seed = 42`), conforme detalhado na Seção 8. Os resultados das revisões (`gpt-oss:120b`) e da avaliação (`Gemini 3.1 Pro`) estão consolidados em [DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md).
 
 ---
 
@@ -306,6 +306,6 @@ python3 scripts/validate-defects4j.py \
 ## 10. Cuidados metodológicos
 
 - **Sem contaminação experimental:** não modifique patches originais, não selecione casos com base no desempenho observado de C1 ou C2 e não ajuste `--depth` por caso individual.
-- **Transparência de falhas e limitações:** casos com `0` métodos mapeados (`Time-11`) ou `0` chamadores devem permanecer registrados nos manifestos e documentados, nunca descartados silenciosamente.
-- **Próxima etapa (fora deste guia):** a construção de oráculos experimentais deve ser fundamentada nos `trigger_tests`, nos relatos de bug (`report_url`) e, quando aplicável, na reprodução funcional dos testes via instalação completa do Defects4J.
-- **Ameaças à validade:** a análise completa das ameaças à validade deste desenho experimental — incluindo a ausência de validação humana prévia do juiz LLM, contaminação de dados (*Sallou et al., 2024*), limitações do CIA estático e o critério de elegibilidade `callers >= 1` — está documentada na Seção 8 de [PROJECT_GUIDE.md](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity).
+- **Transparência de falhas e limitações:** casos com `0` métodos mapeados (`Time-11`, `Csv-12`, `JacksonCore-13`) ou `0` chamadores permanecem registrados nos manifestos e documentados, nunca descartados silenciosamente.
+- **Dependência parcial dos oráculos atuais em relação ao CIA:** os oráculos gerados em `output/defects4j-experiment/oracles/` combinam evidências do Defects4J (`trigger_tests`, commit `fixed`, `report_url`) com `changed_method_ids` e `impacted_method_ids` extraídos pelo próprio CIA. Como trabalho futuro, recomenda-se construir **oráculos independentes do CIA** e validar os defeitos funcionalmente com a instalação completa do Defects4J em Java 11.
+- **Ameaças à validade:** a análise completa das ameaças à validade deste desenho experimental — incluindo juiz não cego e sem validação humana, oráculo parcialmente dependente do CIA, falha documentada do juiz em `Csv-3`, ausência de baseline com contexto alternativo, pull requests reconstruídos experimentalmente e execução única — está documentada na Seção 8 de [PROJECT_GUIDE.md](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity).

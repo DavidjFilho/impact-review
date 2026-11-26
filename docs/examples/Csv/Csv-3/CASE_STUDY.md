@@ -1,6 +1,12 @@
 # Estudo de Caso: `Csv-3` (Csv)
 
-> **Caso emblemático (0 → 10): C1 não emite alerta; C2 identifica o defeito completo graças aos chamadores.**
+> **Caso emblemático de falha do LLM-as-a-Judge (`0 → 10`):** C1 não emitiu comentários; C2 inverteu a interpretação do diff (afirmando que o método passou a retornar `END_OF_STREAM`, quando na verdade `return END_OF_STREAM;` foi **removido**) e, ainda assim, recebeu **nota máxima (`10/10`)** do `Gemini 3.1 Pro`.
+
+> [!CAUTION]
+> **Auditoria qualitativa — por que a nota `10/10` de C2 é um falso positivo do juiz:**
+> - **O que o diff realmente faz:** remove o `if (isDelimiter(c) || ...)` **e** remove `return END_OF_STREAM;`, fazendo com que `readEscape()` passe a retornar `c` diretamente para qualquer caractere no ramo `default`.
+> - **O que C2 afirmou (`review-c2.json`):** *"readEscape() no longer returns escaped meta-characters ... and always returns END_OF_STREAM for any character after a backslash."* — **interpretação exatamente invertida**.
+> - **O que o juiz fez (`judge-c2.json`):** atribuiu `2/2` em todas as cinco dimensões (`10/10`), premiando uma explicação tecnicamente incorreta. Este caso evidencia concretamente uma ameaça central à validade da avaliação automatizada sem validação humana.
 
 ## 1. Metadados e Oráculo (Defects4J)
 

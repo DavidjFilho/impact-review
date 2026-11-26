@@ -1,12 +1,15 @@
 # ImpactReview
 
-Protótipo acadêmico em Java 17 que avalia o impacto de **Change Impact Analysis (CIA)** em revisões automatizadas de código com Large Language Models (LLMs), comparando a condição **Diff-Only (C1)** com a condição **Diff + CIA (C2)**.
+Protótipo acadêmico em Java 17 que investiga **o impacto do contexto estrutural na revisão de código por LLMs**, integrando **Change Impact Analysis (CIA)** à revisão automatizada para comparar a condição **C1 (Diff-Only)** com a condição **C2 (Diff + CIA)**.
+
+> **Pergunta de pesquisa (RQ1):** *Como a inclusão de contexto estrutural influencia a qualidade das revisões de código realizadas por LLMs?*  
+> **Hipótese:** *O contexto estrutural favorece especialmente a compreensão de impactos interprocedurais.*
 
 > 📖 **Documentação técnica, resultados e estudos de caso em `docs/`:**
 > - **Metodologia, Protocolo Avaliacional e Ameaças à Validade:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
-> - **Resultados Detalhados do Experimento Defects4J (Fase 2, n = 50):** [docs/DEFECTS4J_RESULTS.md](docs/DEFECTS4J_RESULTS.md)
+> - **Resultados Detalhados do Experimento Defects4J (`n = 50`):** [docs/DEFECTS4J_RESULTS.md](docs/DEFECTS4J_RESULTS.md)
 > - **12 Estudos de Caso Completos (3 por projeto, com diffs, CIA, prompts e julgamentos):** [docs/examples/README.md](docs/examples/README.md)
-> - **Setup e Pipeline do Dataset Defects4J (Fluxo Atual):** [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md)
+> - **Setup e Pipeline do Dataset Defects4J:** [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md)
 > - **Análise Estática de Impacto (CIA) Explicada:** [docs/CIA_STATIC_ANALYSIS.md](docs/CIA_STATIC_ANALYSIS.md)
 
 ---
@@ -49,15 +52,12 @@ cp .env.example .env
 Configure as variáveis no arquivo `.env`:
 
 ```env
-# 1. Provedor Ollama Cloud (Geração de Dados e Revisão de Código)
+# 1. Provedor Ollama Cloud (Revisão de Código C1 vs C2)
 LLM_BASE_URL=https://ollama.com/v1
 LLM_API_KEY=seu_token_ollama_cloud_aqui
 
-# Modelo Gerador (Mutações e Oráculos)
-GENERATOR_MODEL=gemma4:31b-cloud
-
-# Modelo Revisor (Revisão de Código C1 vs C2)
-REVIEWER_MODEL=qwen2.5-coder:32b
+# Modelo Revisor (Revisão de Código C1 vs C2 — usado no experimento: gpt-oss:120b)
+REVIEWER_MODEL=gpt-oss:120b
 
 # 2. Avaliação Estruturada: LLM-as-a-Judge (Google AI Studio)
 GEMINI_API_KEY=seu_token_gemini_aqui
@@ -68,27 +68,29 @@ JUDGE_MODEL=gemini-3.1-pro-preview
 
 ## 4. Guia Rápido de Execução
 
-### 4.1 Preparação e Validação Estrutural com Defects4J (Fluxo Atual)
+### 4.1 Experimento Principal com Defects4J (`n = 50`, Fluxo Atual)
 
-O direcionamento experimental atual utiliza falhas reais catalogadas no **Defects4J** (iniciando pelos 26 bugs ativos do projeto `Time` / Joda-Time). Para clonar o Defects4J e rodar o pipeline automatizado de preparação e validação estrutural (*dry-run*, sem chamar LLMs):
+O experimento principal utiliza **50 defeitos reais** catalogados no **Defects4J**, distribuídos em quatro projetos Java (`JacksonCore`: 19, `Time`: 14, `Csv`: 10, `Gson`: 7), selecionados segundo critérios *a priori* de elegibilidade (≥ 1 método alterado identificado e ≥ 1 chamador recuperado pelo CIA em `depth = 1`, até 10 métodos).
 
 ```bash
 # 1. Clonar o fork do Defects4J (ignorado pelo Git)
 git clone https://github.com/Brunonaive03/defects4j.git data/defects4j
 
-# 2. Preparar casos (um caso ou todos os 26 bugs ativos de Time)
-python3 scripts/prepare-defects4j.py --bug 10
+# 2. Preparar e validar estruturalmente os casos (exemplo para Time; usar --project para Csv, Gson e JacksonCore)
 python3 scripts/prepare-defects4j.py --all
-
-# 3. Validar estruturalmente via dry-run (--mode both --depth 1 --dry-run)
-python3 scripts/validate-defects4j.py --bug 10 --bug 24
 python3 scripts/validate-defects4j.py --all
 
-# 4. Fixar amostra oficial de 50 casos (seed=42) estratificados por densidade de chamadores e gerar oráculos objetivos
+# 3. Fixar amostra oficial de 50 casos (seed=42) estratificados por densidade de chamadores e gerar oráculos
 python3 scripts/build-defects4j-dataset.py --sample-size 50 --seed 42
+
+# 4. Executar as revisões C1 (Diff-Only) vs C2 (Diff + CIA) com gpt-oss:120b (T = 0.1)
+python3 scripts/run-defects4j-review.py
+
+# 5. Avaliar individualmente (pointwise) com LLM-as-a-Judge (Gemini 3.1 Pro, T = 0.0)
+python3 scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/runs/run-1
 ```
 
-Os manifestos e artefatos estruturais são gravados em `data/defects4j-cases/manifest.json`, `output/defects4j/manifest.json` e `output/defects4j/summary.md`. Consulte o passo a passo completo em [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md).
+Os resultados consolidados (50 casos × 2 condições = 100 revisões, uma execução por caso e condição) estão documentados em [docs/DEFECTS4J_RESULTS.md](docs/DEFECTS4J_RESULTS.md), e o passo a passo completo de setup está em [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md).
 
 ### 4.2 Executar Revisões de Código — Estudo Piloto Sintético (Fase 1 / Legado)
 
@@ -222,8 +224,9 @@ impact-review/
 ├── scripts/
 │   ├── prepare-defects4j.py          # Preparação automatizada de casos Defects4J (fixed -> buggy)
 │   ├── validate-defects4j.py         # Validação estrutural (dry-run) e manifesto consolidado
-│   ├── build-defects4j-dataset.py    # Fixação da amostra (n=50, seed=42), estratos e oráculos objetivos
-│   ├── run-review.ps1 / .sh          # Executor de revisões (Fase 1 - Piloto)
+│   ├── build-defects4j-dataset.py    # Fixação da amostra (n=50, seed=42), estratos e oráculos
+│   ├── run-defects4j-review.py       # Executor de revisões C1 vs C2 sobre o dataset Defects4J (n=50)
+│   ├── run-review.ps1 / .sh          # Executor de revisões (Fase 1 - Piloto sintético)
 │   ├── evaluate-reviews.py           # Motor LLM-as-a-Judge (Pointwise com Gemini 3.1 Pro)
 │   ├── evaluate-reviews.ps1 / .sh    # Wrappers de execução da avaliação
 │   ├── statistical-analysis.py       # Testes pareados (t, Wilcoxon, IC 95%, d_z)
@@ -233,11 +236,14 @@ impact-review/
 │   └── create-demo-repo.ps1 / .sh    # Utilitário para criação do repositório demo
 ├── output/                           # Ignorado pelo Git
 │   ├── defects4j/                    # Dry-runs, manifest.json e summary.md dos casos Defects4J
+│   ├── defects4j-experiment/         # Amostra oficial (n=50), oráculos e execuções C1/C2
 │   └── benchmark/                    # [Fase 1 - Piloto] Saídas e relatórios de PR-01 a PR-20
 └── docs/
     ├── PROJECT_GUIDE.md              # Metodologia, protocolo avaliacional e ameaças à validade
+    ├── DEFECTS4J_RESULTS.md          # Resultados detalhados do experimento Defects4J (n=50)
     ├── DEFECTS4J_SETUP_AND_PIPELINE.md # Guia de setup e pipeline automatizado Defects4J
-    └── CIA_STATIC_ANALYSIS.md        # Explicação técnica da análise estática de impacto (CIA)
+    ├── CIA_STATIC_ANALYSIS.md        # Explicação técnica da análise estática de impacto (CIA)
+    └── examples/                     # 12 estudos de caso completos (3 por projeto)
 ```
 
 ---
@@ -245,6 +251,8 @@ impact-review/
 ## 7. Mais Informações
 
 - 🔬 **Metodologia, Protocolo Avaliacional e Ameaças à Validade:** [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
+- 📊 **Resultados Detalhados do Experimento Defects4J (`n = 50`):** [docs/DEFECTS4J_RESULTS.md](docs/DEFECTS4J_RESULTS.md)
+- 📂 **Estudos de Caso Completos (incluindo `Time-23` e `Csv-3`):** [docs/examples/README.md](docs/examples/README.md)
 - 🧪 **Setup e Pipeline do Dataset Defects4J:** [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md)
 - 🧠 **Análise Estática de Impacto (CIA):** [docs/CIA_STATIC_ANALYSIS.md](docs/CIA_STATIC_ANALYSIS.md)
 - 📋 **Acompanhamento de Implementação Técnica:** [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md)

@@ -17,43 +17,44 @@ O objetivo central do **ImpactReview** é avaliar empiricamente o impacto da an�
 ### O Problema: A "Miopia do Diff"
 Em plataformas modernas de desenvolvimento (GitHub, GitLab), ferramentas de code review e revisores humanos avaliam primariamente o **diff unificado** dos arquivos modificados. No entanto, o diff mostra apenas **o que mudou**, ocultando **quem depende do código alterado**. Quando uma refatoração ou alteração semântica quebra premissas ou contratos esperados por métodos chamadores que residem fora do diff, essa falha tende a passar despercebida.
 
-### A Hipótese Científica
-> *"O fornecimento de contexto estrutural obtido por análise estática (Change Impact Analysis - CIA) melhora a capacidade de um LLM de identificar regressões, efeitos colaterais e quebras de contrato que não estão visíveis apenas no diff de um pull request?"*
+### A Pergunta de Pesquisa e a Hipótese Científica
+- **Pergunta de pesquisa (RQ1):** *"Como a inclusão de contexto estrutural influencia a qualidade das revisões de código realizadas por LLMs?"*
+- **Hipótese:** *"O contexto estrutural favorece especialmente a compreensão de impactos interprocedurais."*
 
 ### O Experimento Controlado (C1 vs. C2)
-Para responder à hipótese sem vieses, o sistema compara duas condições com o **mesmo modelo**, a **mesma temperatura**, o **mesmo system prompt** e parâmetros idênticos:
+Para isolar o efeito do contexto estrutural, o sistema compara duas condições com o **mesmo modelo revisor** (`gpt-oss:120b`), a **mesma temperatura** (`0.1`), o **mesmo diff** e o **mesmo system prompt** (no experimento principal: **50 casos × 2 condições = 100 revisões**, uma execução por caso e condição):
 
 | Condição | Entrada Fornecida ao LLM | Objetivo Experimental |
 | :--- | :--- | :--- |
 | **C1 (Diff-Only)** | Apenas o diff git unificado dos arquivos modificados. | Linha de base (*baseline*) representativa das ferramentas atuais de IA em PRs. |
-| **C2 (Diff + CIA)** | O mesmo diff git + bloco `STRUCTURAL IMPACT CONTEXT` contendo as assinaturas e códigos-fonte dos métodos chamadores fora do diff. | Condição experimental para testar o ganho de consciência interprocedural. |
+| **C2 (Diff + CIA)** | O mesmo diff git + bloco `STRUCTURAL IMPACT CONTEXT` contendo identificadores, relações `CALLS` e código-fonte dos métodos chamadores fora do diff (`depth = 1`, até 10 métodos). | Condição experimental para testar o ganho de consciência interprocedural. |
 
 ```mermaid
 flowchart TD
-    A["Pull Request (Patch Git)"] --> B["Git Diff"]
-    A --> C["JavaParser (Call Graph)"]
+    A["Pull Request (Diff fixed -> buggy)"] --> B["Extração: JGit + DiffParser"]
+    A --> C["Análise estática: JavaParser (AST + Symbol Solver)"]
 
-    B --> D["Método Causador Alterado"]
-    C --> E["Grafo de Chamadas (7.168 arestas)"]
+    B --> D["Métodos Alterados"]
+    C --> E["Call Graph"]
 
-    D --> F["Change Impact Analysis (CIA)"]
+    D --> F["Análise de Impacto (CIA)<br/>BFS reversa (depth=1, até 10 métodos)"]
     E --> F
 
-    F --> G["Chamadores Fora do Diff"]
+    F --> G["Contextualização:<br/>Identificadores, relações CALLS e código dos chamadores"]
 
-    B --> H1["C1: Diff-Only (799 tokens)"]
-    B --> H2["C2: Diff + CIA (2.615 tokens)"]
+    B --> H1["C1: Diff-Only"]
+    B --> H2["C2: Diff + CIA"]
     G --> H2
 
-    H1 --> I1["LLM Revisor: Ollama Cloud"]
-    H2 --> I2["LLM Revisor: Ollama Cloud"]
+    H1 --> I1["LLM Revisor: gpt-oss:120b (T=0.1)"]
+    H2 --> I2["LLM Revisor: gpt-oss:120b (T=0.1)"]
 
     I1 --> J1["review-c1.json"]
     I2 --> J2["review-c2.json"]
 
-    J1 --> K["LLM-as-a-Judge: Gemini 3.1 Pro (Pointwise)"]
+    J1 --> K["LLM-as-a-Judge: Gemini 3.1 Pro (T=0.0, avaliação individual)"]
     J2 --> K
-    L["oracle.json (Ground Truth)"] --> K
+    L["Oráculo: Defects4J + estrutura CIA"] --> K
 
     K --> M1["judge-c1.json"]
     K --> M2["judge-c2.json"]
@@ -438,12 +439,15 @@ Na Fase 2, o experimento completo foi executado sobre os **50 defeitos reais ele
 | **`high` (6–10 chamadores)** | 11 | +0.91 ($p = 0.0273$) | +0.91 ($p = 0.0273$) | `8 / 2 / 1` |
 
 #### Desempenho por Projeto (Generalização)
-- **`Csv`** ($n = 10$): $\Delta_{\text{Total}} = +2.30$ ($p = 0.0039$), `9 / 1 / 0` — destaque para `Csv-3` (`0/10` → `10/10`).
-- **`Time`** ($n = 14$): $\Delta_{\text{Total}} = +1.43$ ($p = 0.0036$), `12 / 0 / 2`.
+- **`Csv`** ($n = 10$): $\Delta_{\text{Total}} = +2.30$ ($p = 0.0039$), `9 / 1 / 0` — inclui o caso `Csv-3` (`0/10` → `10/10`), que na auditoria qualitativa revelou uma **falha do juiz LLM** (ver alerta abaixo).
+- **`Time`** ($n = 14$): $\Delta_{\text{Total}} = +1.43$ ($p = 0.0036$), `12 / 0 / 2` — destaque positivo para `Time-23` (`7/10` → `10/10`), no qual o CIA recupera `forTimeZone(...)` e C2 relaciona a falha ao chamador.
 - **`JacksonCore`** ($n = 19$): $\Delta_{\text{Total}} = +0.95$ ($p = 0.0013$), `14 / 4 / 1`.
 - **`Gson`** ($n = 7$): $\Delta_{\text{Total}} = +0.86$ ($p = 0.1875$), `4 / 2 / 1`.
 
-**Síntese comparativa Fase 1 (sintético, $n=20$) vs. Fase 2 (Defects4J real, $n=50$):** enquanto na Fase 1 o ganho total ($\Delta = +0.45$, $p = 0.095$) não atingiu significância bilateral devido ao efeito teto dos patches sintéticos, na Fase 2 com defeitos reais tanto a **Consciência Interprocedural** ($\Delta = +0.98$, $d_z = 1.13$, $p < 0.001$) quanto a **Nota Total** ($\Delta = +1.34$, $d_z = 0.84$, $p < 0.001$) apresentaram efeitos grandes e altamente significativos, consistentes nos 3 estratos de densidade de chamadores e nos 4 projetos avaliados.
+> [!WARNING]
+> **Achado qualitativo crítico (`Csv-3` — quando o juiz falha):** em `Csv-3`, o diff **removeu** `return END_OF_STREAM;`, fazendo com que `Lexer#readEscape()` passasse a retornar `c`. No entanto, C2 afirmou o oposto (*"always returns END_OF_STREAM"* — interpretação invertida) e, mesmo assim, recebeu **`10/10`** do `Gemini 3.1 Pro`. Esse achado confirma que um juiz LLM pode premiar explicações tecnicamente incorretas e reforça a necessidade de validação humana e cega (Seção 8.1).
+
+**Síntese comparativa Fase 1 (sintético, $n=20$) vs. Fase 2 (Defects4J real, $n=50$):** enquanto na Fase 1 o ganho total ($\Delta = +0.45$, $p = 0.095$) não atingiu significância bilateral devido ao efeito teto dos patches sintéticos, na Fase 2 com defeitos reais o ganho reportado pelo juiz concentra-se sobretudo na **Consciência Interprocedural** ($\Delta = +0.98$, $d_z = 1.13$, $p < 0.001$), mantendo a **Detecção do Defeito** praticamente inalterada ($\Delta = +0.04$, $p = 0.784$), com maior nota total para C2 em **39 dos 50 casos (78%)** ($\Delta = +1.34$, $d_z = 0.84$, $p < 0.001$). Essas conclusões devem ser lidas à luz das ameaças à validade da Seção 8.
 
 ---
 
@@ -451,49 +455,72 @@ Na Fase 2, o experimento completo foi executado sobre os **50 defeitos reais ele
 
 Seguindo a taxonomia clássica de Engenharia de Software Empírica (*Wohlin et al., 2012*), apresentamos as principais ameaças à validade do desenho experimental atual (Fase 2 — Defects4J com avaliação automatizada via LLM-as-a-Judge) e as mitigações adotadas ou limitações assumidas.
 
-### 8.1 Validade de Construto (*Construct Validity*)
+### 8.1 Validade da Avaliação / Construto (*Construct Validity*)
 
-1. **Ausência de validação humana prévia do LLM-as-a-Judge *(ameaça principal)*:**
-   - **Descrição da ameaça:** Embora *Wang et al. (2025)* recomendem aferir empiricamente a concordância entre o juiz automatizado e avaliadores humanos antes de confiar integralmente nas notas, **não foi possível conduzir um estudo de anotação humana prévia neste ciclo** por limitações de prazo e recursos. Sem essa calibração, existe o risco de o juiz (`gemini-3.1-pro-preview`) introduzir vieses sistemáticos — como leniência excessiva, preferência por respostas mais longas (*verbosity bias*, particularmente relevante porque C2 pode produzir explicações mais extensas que C1) ou erros correlacionados de interpretação técnica.
+1. **Juiz não cego à condição experimental e sem avaliação humana *(ameaça principal)*:**
+   - **Descrição da ameaça:** No protocolo implementado, o *user prompt* do juiz explicita `Condição Experimental: <C1/C2>`, de modo que o avaliador automatizado **não é cego** à condição avaliada. Além disso, embora *Wang et al. (2025)* recomendem aferir empiricamente a concordância entre o juiz automatizado e avaliadores humanos antes de confiar integralmente nas notas, **não foi conduzido um estudo de anotação humana neste ciclo** por limitações de prazo e disponibilidade de anotadores independentes. Sem cegamento nem calibração humana, há risco de vieses sistemáticos (leniência, *verbosity bias* ou viés a favor de C2).
    - **Mitigações parciais aplicadas no protocolo:**
-     - **Avaliação estritamente *pointwise*** (C1 e C2 julgadas em chamadas isoladas, eliminando *position bias* — *Wang et al., 2025*).
-     - **Ancoragem estrita em referência factual (Oráculo)** derivada de artefatos objetivos do Defects4J (`trigger_tests`, relato de bug e patch oficial), reduzindo o grau de julgamento subjetivo.
-     - **Separação de famílias de modelos** entre revisor (ex.: Ollama Cloud / `gpt-oss` ou `qwen2.5-coder`) e juiz (Google Gemini 3.1 Pro), evitando viés de autopreferência (*self-preference bias*).
-     - **Saída `reasoning`-first sob `temperature = 0.0`**, exigindo justificativa factual auditável antes da atribuição de cada nota.
-     - **Regra anti-*name-dropping* na Dimensão 2**, impedindo que C2 pontue apenas por repetir identificadores de chamadores fornecidos no prompt.
-   - **Limitação assumida:** Mesmo com essas salvaguardas, os resultados obtidos exclusivamente via juiz LLM devem ser interpretados como **evidência automatizada e indicativa**, condicionada à confiabilidade do juiz. O protocolo cego de concordância humana já está implementado em `scripts/human-agreement.py` e constitui o primeiro trabalho futuro para validação definitiva.
+     - **Avaliação individual (*pointwise*):** C1 e C2 são julgadas em chamadas isoladas, eliminando *position bias* (*Wang et al., 2025*).
+     - **Separação de famílias de modelos:** revisor (`gpt-oss:120b`) e juiz (`gemini-3.1-pro-preview`) pertencem a famílias distintas, reduzindo *self-preference bias*.
+     - **Saída `reasoning`-first sob `temperature = 0.0`** e **regra anti-*name-dropping* na Dimensão 2**, exigindo justificativa técnica e conexão real entre o chamador citado e a propagação do defeito.
+   - **Limitação assumida:** Mesmo com essas salvaguardas, os resultados obtidos exclusivamente via juiz LLM devem ser interpretados como **notas reportadas por avaliação automatizada**, condicionadas à confiabilidade do juiz.
 
-2. **Operacionalização da rubrica de 5 dimensões:**
-   - A rubrica (0–2 por dimensão) é uma síntese operacional derivada de *Göçmen et al. (2025)*, *Wang et al. (2025)* e *Tantithamthavorn et al. (2026)*. A soma linear (0–10) atribui peso igual a dimensões qualitativamente distintas. Para mitigar distorções, cada dimensão é analisada e reportada separadamente, com **Detecção do Defeito** e **Consciência Interprocedural** definidas *a priori* como desfechos primários.
+2. **Oráculo parcialmente dependente do CIA:**
+   - **Descrição da ameaça:** Os oráculos de referência (`oracle.json`) da Fase 2 combinam artefatos do Defects4J (`trigger_tests`, mensagem de commit, `report_url`) com `changed_method_ids` e `impacted_method_ids` extraídos pelo **próprio analisador CIA**. Isso introduz dependência parcial entre a variável independente (o contexto entregue a C2) e o gabarito usado para pontuar a consciência interprocedural.
+   - **Ação futura:** Construir oráculos interprocedurais independentes do CIA (por exemplo, a partir de *call stacks* dinâmicos dos `trigger_tests` ou curadoria humana independente).
 
-3. **Aproximação estática do CIA (estrutural vs. comportamental):**
-   - Conforme detalhado em [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md), o grafo de chamadas é estático (baseado em JavaParser sem *Class Hierarchy Analysis* completa, sem arestas para `new`/`super(...)`/referências de método, com profundidade `k = 1` e limite global de 10 chamadores). Assim, o experimento mede o efeito de uma **CIA estática leve**, não o limite teórico de uma análise dinâmica ou interprocedural completa. Adicionalmente, em versões legadas do Joda-Time (`Time-22` a `Time-27`), a varredura recursiva inclui o módulo auxiliar `JodaTimeContrib/hibernate`, gerando warnings de símbolos externos documentados explicitamente no manifesto.
+3. **Juiz pode premiar explicações tecnicamente incorretas:**
+   - **Evidência empírica direta (`Csv-3`):** Na auditoria manual da amostra, verificou-se que em [`Csv-3`](examples/Csv/Csv-3/CASE_STUDY.md) o revisor C2 inverteu a semântica do diff (afirmando que `readEscape()` passou a retornar `END_OF_STREAM`, quando na verdade `return END_OF_STREAM;` foi **removido**), mas ainda assim recebeu **`10/10`** do `Gemini 3.1 Pro`. Isso demonstra concretamente que a ancoragem no oráculo não impede falhas factuais do juiz.
+
+4. **Operacionalização da rubrica e aproximação estática do CIA:**
+   - A rubrica (`0–2` por dimensão) sintetiza *Göçmen et al. (2025)*, *Wang et al. (2025)* e *Tantithamthavorn et al. (2026)*; para evitar distorções da soma linear (`0–10`), cada dimensão é reportada separadamente.
+   - Conforme detalhado em [CIA_STATIC_ANALYSIS.md](CIA_STATIC_ANALYSIS.md), o grafo de chamadas é estático (sem *Class Hierarchy Analysis* completa, sem arestas para `new`/`super(...)`/referências de método, `depth = 1`, limite global de `10` chamadores). Assim, mede-se o efeito de uma **CIA estática leve**.
 
 ### 8.2 Validade Interna (*Internal Validity*)
 
-1. **Contaminação de dados em benchmarks públicos (*Sallou et al., 2024*):**
-   - Bugs históricos do Defects4J (como os do Joda-Time) estão publicamente disponíveis no GitHub/SourceForge e podem ter sido vistos durante o pré-treinamento dos LLMs revisores.
-   - **Análise do impacto no experimento:** como C1 e C2 recebem **exatamente o mesmo diff do mesmo bug**, avaliado pelo **mesmo modelo** sob a **mesma temperatura**, uma eventual memorização afeta ambas as condições de forma simétrica. Quando o modelo já "sabe" a resposta apenas pelo diff, C1 atinge o teto e comprime o ganho pareado $\Delta = C2 - C1$. Trata-se, portanto, de uma ameaça **conservadora** (tende a subestimar, e não inflar, o efeito do CIA), ainda que possa reduzir o poder de discriminação em casos memorizados.
+1. **Possível memorização de defeitos históricos (*Sallou et al., 2024*):**
+   - Bugs históricos do Defects4J são públicos e podem ter integrado o pré-treinamento dos LLMs revisores. Como C1 e C2 recebem exatamente o mesmo diff sob o mesmo modelo e temperatura, eventual memorização tende a elevar C1 e comprimir $\Delta = C2 - C1$, mas pode reduzir a sensibilidade discriminativa em casos memorizados.
 
-2. **Estocasticidade de modelos generativos:**
-   - Mesmo com temperaturas baixas (`0.1` no revisor e `0.0` no juiz), APIs de LLMs não garantem determinismo absoluto entre execuções. O pipeline permite execuções repetidas (`scripts/statistical-analysis.py --runs ...`) para quantificar variância intra-caso e estabilidade de vencedores.
+2. **Variabilidade das respostas dos LLMs:**
+   - Mesmo com temperaturas baixas (`0.1` no revisor e `0.0` no juiz), modelos generativos apresentam estocasticidade. Como o experimento executou **apenas uma rodada por caso e condição**, a variância intra-caso entre execuções não foi quantificada empiricamente.
 
-3. **Validação estrutural (*dry-run*) vs. reprodução funcional dos testes:**
-   - O pipeline automatizado confirma integridade Git, aplicabilidade do patch original e construção do grafo/prompts, mas **não executa os `trigger_tests` em tempo de execução** (o que exigiria instalação completa do Defects4J com Java 11). Os defeitos são confiados à curadoria consolidada do benchmark Defects4J (*Just, Jalali & Ernst, 2014*).
+3. **Ausência de baseline com contexto alternativo:**
+   - O experimento compara `Diff-Only (C1)` contra `Diff + CIA (C2)`, sem incluir um baseline intermediário com outra estratégia de contexto (ex.: arquivo completo modificado, recuperação lexical/RAG ou métodos aleatórios do repositório). Sem esse controle, não é possível separar completamente quanto do ganho advém especificamente das relações de chamada do CIA frente ao simples fornecimento de mais contexto de código.
+
+4. **Ausência de reprodução funcional dos defeitos:**
+   - O pipeline valida integridade Git, aplicabilidade do patch e construção estrutural do grafo/prompts, mas **não executa os `trigger_tests` em tempo de execução** (que exigiriam a instalação completa do Defects4J em Java 11).
 
 ### 8.3 Validade Externa (*External Validity*)
 
-1. **Generalização entre projetos, linguagens e ecossistemas:**
-   - A amostra oficial de 50 casos cobre **4 projetos Java de ecossistemas distintos** (`Time`/Joda-Time, `Csv`/Apache Commons, `Gson`/Google e `JacksonCore`/FasterXML), mitigando a dependência de um único repositório. Ainda assim, todos pertencem à linguagem Java e a bibliotecas utilitárias/parsers; arquiteturas diferentes (ex.: sistemas orientados a eventos, microserviços ou linguagens dinamicamente tipadas) podem apresentar padrões distintos de acoplamento.
+1. **Seleção condicionada à recuperação de chamadores (`callers >= 1`):**
+   - A amostra de 50 casos foi sorteada (`seed = 42`) entre os **52 casos elegíveis** (de 86 bugs ativos) nos quais o CIA recuperou ao menos um chamador fora do diff. Assim, os resultados estimam o efeito do CIA **dado que existe contexto estrutural recuperável**, e não sobre todos os PRs de um repositório.
 
-2. **Condicionamento pelo critério de elegibilidade *a priori* (`callers >= 1`):**
-   - Ao restringir a avaliação C1 vs. C2 aos casos em que o CIA recupera ao menos um chamador fora do diff (52 elegíveis dentre 86 bugs ativos, com amostra final de `n = 50` via `seed = 42`), o experimento estima o efeito do CIA **dado que existe contexto estrutural recuperável**, e não o ganho médio sobre todos os PRs de um repositório. A estratificação por **Densidade de Chamadores** (`low`: 18, `medium`: 21, `high`: 11) permite ainda verificar como o efeito varia conforme o volume de chamadores recuperados. Para transparência total, todo o funil de filtragem (incluindo os 34 casos excluídos por `changed = 0` ou `callers = 0` e os 2 excluídos aleatoriamente) é preservado em `dataset-50.json`.
+2. **Uma única configuração de modelos revisores e juiz:**
+   - O estudo utilizou exclusivamente `gpt-oss:120b` como revisor e `gemini-3.1-pro-preview` como juiz. Os resultados podem variar em modelos de menor ou maior porte, arquiteturas distintas ou modelos especializados em código.
+
+3. **Pull requests reconstruídos experimentalmente:**
+   - Os diffs foram construídos na direção `fixed -> buggy` a partir de patches minimizados do Defects4J. Embora representem falhas reais, diferem de pull requests orgânicos de produção, que frequentemente misturam múltiplas funcionalidades, refatorações, testes e discussões contextuais.
+
+4. **Restrição a projetos Java utilitários:**
+   - Os quatro projetos (`JacksonCore`, `Time`, `Csv`, `Gson`) pertencem ao ecossistema Java e são bibliotecas utilitárias/parsers; sistemas com acoplamento dinâmico, injeção de dependência pesada ou linguagens dinamicamente tipadas podem exibir comportamento distinto.
 
 ### 8.4 Validade de Conclusão (*Conclusion Validity*)
 
-1. **Tamanho amostral e natureza ordinal das escalas:**
-   - Na Fase 1 ($n = 20$), o tamanho amostral limitou o poder estatístico para efeitos pequenos. Na Fase 2, a ampliação para **$n = 50$ casos pareados** aumenta substancialmente o poder estatístico no teste global, embora subgrupos individuais (como o estrato `high` com 11 casos) ainda exijam cautela interpretativa. Além disso, notas de `0` a `2` são ordinais e frequentemente violam normalidade.
-   - **Mitigações:** uso do teste não paramétrico pareado **Wilcoxon signed-rank** como referência principal (complementado por teste *t* pareado, intervalo de confiança de 95% e tamanho de efeito $d_z$) e correção de Holm-Bonferroni para dimensões secundárias e análises por estrato.
+1. **Notas ordinais e presença de empates:**
+   - As notas por dimensão são ordinais (`0`, `1`, `2`) e apresentam elevada taxa de empates (especialmente em Detecção, Explicação Causal e Acionabilidade), violando a suposição de normalidade (Shapiro-Wilk $p < 0.001$). Por isso, o teste não paramétrico pareado **Wilcoxon signed-rank** é a referência principal, acompanhado de correção de Holm para dimensões secundárias.
+
+2. **Estabilidade entre execuções não demonstrada:**
+   - Os resultados da Fase 2 decorrem de **uma única execução por caso e condição** (`50 × 2 = 100` revisões). Sem múltiplas rodadas independentes, não foi demonstrada a estabilidade estatística das diferenças frente à variabilidade estocástica do revisor e do juiz.
+
+### 8.5 Conclusões e Trabalhos Futuros
+
+- **Principais contribuições:**
+  - Demonstração de uma integração viável e determinística entre análise estática de impacto (CIA) e revisão automatizada de código por LLMs.
+  - Ganhos reportados pelo juiz concentrados sobretudo na **consciência interprocedural** (`0,60 → 1,58`, $\Delta = +0,98$), enquanto a **detecção do defeito** permanece praticamente inalterada (`1,88 → 1,92`, $\Delta = +0,04$).
+- **Trabalhos futuros prioritários:**
+  1. **Validação humana e cega** (utilizando `scripts/human-agreement.py`) e cegamento da condição `C1/C2` no próprio juiz automatizado.
+  2. **Construção de oráculos independentes do CIA** (desacoplados da saída do analisador estático).
+  3. **Repetição experimental** (múltiplas rodadas para medir estabilidade) e **comparação com outras estratégias de contexto** (baselines alternativos como arquivo inteiro ou recuperação lexical/RAG), bem como diversificação de modelos revisores e juízes.
 
 ---
 
@@ -503,15 +530,14 @@ Todos os comandos devem ser executados na raiz do repositório:
 
 | Script | Finalidade | Exemplo de Uso (Linux / macOS) | Exemplo de Uso (Windows PowerShell) |
 | :--- | :--- | :--- | :--- |
-| **Validador de Patches** | Checa arquivos, oráculos e `git apply --check` no Joda-Time. | `./scripts/validate-patches.sh` | `powershell -File scripts/validate-patches.ps1` |
-| **Executor de Revisões** | Executa revisões comparativas C1 vs C2 (Ollama / Qwen2.5-Coder). | `./scripts/run-review.sh -i PR-01` | `powershell -File scripts/run-review.ps1 -Id PR-01` |
-| **Simulador de Revisões** | Gera AST, Call Graph e prompts sem gastar tokens (`--dry-run`). | `./scripts/run-review.sh -i PR-01 --dry-run` | `powershell -File scripts/run-review.ps1 -Id PR-01 -DryRun` |
-| **Avaliador LLM-as-a-Judge** | Executa julgamento factual pointwise com Gemini 3.1 Pro. | `./scripts/evaluate-reviews.sh -i PR-01` | `powershell -File scripts/evaluate-reviews.ps1 -Id PR-01` |
-| **Avaliador Completo** | Avalia todos os casos e gera sumário Markdown, JSON e CSV. | `./scripts/evaluate-reviews.sh` | `powershell -File scripts/evaluate-reviews.ps1` |
-| **Gerador de Patches** | Gera casos sintéticos a partir dos lotes via Ollama Cloud. | `./scripts/generate-patches.sh -l 1` | `powershell -File scripts/generate-patches.ps1 -Lote 1` |
-| **Rodadas Repetidas** | Grava revisões em outro diretório para medir variância entre execuções. | `./scripts/run-review.sh -o output/runs/run-2` | `powershell -File scripts/run-review.ps1 -OutputDir output\runs\run-2` |
+| **Preparador Defects4J (Fase 2)** | Prepara commits `fixed -> buggy` a partir dos patches oficiais do Defects4J. | `python3 scripts/prepare-defects4j.py --all` | `python scripts/prepare-defects4j.py --all` |
+| **Validador Defects4J (Fase 2)** | Executa dry-run estrutural (`--mode both --depth 1 --dry-run`) e gera manifestos. | `python3 scripts/validate-defects4j.py --all` | `python scripts/validate-defects4j.py --all` |
+| **Construtor do Dataset (Fase 2)** | Fixa a amostra oficial (`n = 50`, `seed = 42`), estratifica e gera oráculos. | `python3 scripts/build-defects4j-dataset.py --sample-size 50 --seed 42` | `python scripts/build-defects4j-dataset.py --sample-size 50 --seed 42` |
+| **Executor Defects4J (Fase 2)** | Executa revisões C1 vs C2 sobre o dataset de 50 casos (`gpt-oss:120b`, `T = 0.1`). | `python3 scripts/run-defects4j-review.py` | `python scripts/run-defects4j-review.py` |
+| **Avaliador LLM-as-a-Judge** | Executa julgamento individual (*pointwise*) com Gemini 3.1 Pro (`T = 0.0`). | `python3 scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/runs/run-1` | `python scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/runs/run-1` |
 | **Análise Estatística** | Teste t pareado, Wilcoxon, IC 95%, d_z, variância (1 ou N rodadas). | `python3 scripts/statistical-analysis.py` | `python scripts/statistical-analysis.py` |
-| **Validação Humana** | Subamostra cega para anotação e concordância juiz × humanos. | `python3 scripts/human-agreement.py sample` | `python scripts/human-agreement.py sample` |
+| **Validação Humana (Futuro)** | Subamostra cega para anotação e concordância juiz × humanos. | `python3 scripts/human-agreement.py sample` | `python scripts/human-agreement.py sample` |
+| **Piloto Sintético (Fase 1)** | Scripts legados do piloto (`validate-patches`, `run-review`, `generate-patches`). | `./scripts/run-review.sh -i PR-01` | `powershell -File scripts/run-review.ps1 -Id PR-01` |
 
 ---
 
@@ -554,7 +580,11 @@ impact-review/
 │           ├── evaluation.md     # Relatório comparativo individual do caso
 │           └── oracle.json       # Oráculo ground truth do caso
 └── docs/
-    └── PROJECT_GUIDE.md          # Este documento consolidado
+    ├── PROJECT_GUIDE.md              # Este documento consolidado
+    ├── DEFECTS4J_RESULTS.md          # Resultados detalhados do experimento Defects4J (n=50)
+    ├── DEFECTS4J_SETUP_AND_PIPELINE.md # Guia de setup e pipeline automatizado Defects4J
+    ├── CIA_STATIC_ANALYSIS.md        # Explicação técnica da análise estática de impacto (CIA)
+    └── examples/                     # 12 estudos de caso completos (3 por projeto)
 ```
 
 ---

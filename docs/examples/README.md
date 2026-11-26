@@ -1,15 +1,15 @@
 # ImpactReview — Exemplos Detalhados dos Casos do Experimento (12 Estudos de Caso)
 
 Esta pasta reúne **12 casos característicos** do experimento da Fase 2 (`n = 50`, Defects4J) — **3 de cada um dos 4 projetos** (`Csv`, `Gson`, `JacksonCore` e `Time`) — selecionados para ilustrar:
-- Ganhos claros de C2 sobre C1 em diferentes estratos de densidade de chamadores (`low`, `medium`, `high`);
-- Casos de remoção pura, estruturas históricas (`JodaTime/`) e bugs sutis sem efeito teto;
-- **Transparência científica:** inclui também 3 dos 4 casos em que C1 superou C2 (`Gson-4`, `JacksonCore-22`, `Time-5`).
+- Ganhos reportados de C2 sobre C1 em diferentes estratos de densidade de chamadores (`low`, `medium`, `high`), como `Time-23` (`7 → 10`);
+- Casos de remoção pura, estruturas históricas (`JodaTime/`) e bugs sutis sem efeito teto (`Time-10`);
+- **Transparência científica e limites do juiz automatizado:** inclui 3 dos 4 casos em que C1 superou C2 (`Gson-4`, `JacksonCore-22`, `Time-5`) e um **caso emblemático de falha do LLM-as-a-Judge (`Csv-3`)**, em que C2 inverteu a semântica do diff e ainda recebeu `10/10`.
 
 Cada subpasta contém o conjunto completo de artefatos inspecionáveis do caso: `CASE_STUDY.md` (guia de leitura), `diff.patch`, `changed-methods.json`, `impacted-methods.json`, `impact-context.txt`, `prompt-c1.txt`, `prompt-c2.txt`, `review-c1.json`, `review-c2.json`, `judge-c1.json`, `judge-c2.json`, `evaluation.md` e `oracle.json`.
 
 | Projeto | Caso | Estrato | Chamadores | C1 | C2 | Δ | Por que este exemplo é característico |
 |---|---|---|---:|---:|---:|---:|---|
-| **Csv** | [`Csv-3`](Csv/Csv-3/CASE_STUDY.md) | `medium` | 2 | 0 | 10 | +10 | Caso emblemático (0 → 10): C1 não emite alerta; C2 identifica o defeito completo graças aos chamadores. |
+| **Csv** | [`Csv-3`](Csv/Csv-3/CASE_STUDY.md) | `medium` | 2 | 0 | 10 | +10 | **Falha do juiz LLM (0 → 10):** C1 não emite alerta; C2 inverte a interpretação do diff (`END_OF_STREAM` foi removido, não retornado) e ainda assim recebe `10/10` do Gemini 3.1 Pro. |
 | **Csv** | [`Csv-1`](Csv/Csv-1/CASE_STUDY.md) | `medium` | 5 | 8 | 10 | +2 | Miopia clássica do diff (8 → 10): C2 conecta ExtendedBufferedReader#read() ao impacto no CSVLexer. |
 | **Csv** | [`Csv-6`](Csv/Csv-6/CASE_STUDY.md) | `low` | 1 | 8 | 10 | +2 | Estrato low + remoção pura (8 → 10): um único chamador já esclarece o contrato de CSVRecord#toMap(). |
 | **Gson** | [`Gson-1`](Gson/Gson-1/CASE_STUDY.md) | `medium` | 2 | 8 | 10 | +2 | Estrato medium (8 → 10): C2 vincula a resolução de tipos genéricos aos chamadores impactados. |

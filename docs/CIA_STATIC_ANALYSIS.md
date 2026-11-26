@@ -30,9 +30,10 @@ O foco é o papel do código no projeto. O CIA não é o produto final: ele é a
 
 O ImpactReview investiga a **"miopia do diff"**: um revisor (humano ou LLM) que lê só o diff vê **o que mudou**, mas não vê **quem depende do que mudou**. Quando uma alteração muda o contrato de um método (escala, nulidade, fronteira, fuso horário, semântica de flag), quem quebra é o **chamador**, e ele normalmente está fora do diff.
 
-A pergunta de pesquisa é:
+A pergunta de pesquisa (RQ1) e a hipótese são:
 
-> *O contexto estrutural obtido por análise estática (CIA) melhora a capacidade de um LLM de identificar regressões e quebras de contrato que não aparecem no diff?*
+> **RQ1:** *Como a inclusão de contexto estrutural influencia a qualidade das revisões de código realizadas por LLMs?*  
+> **Hipótese:** *O contexto estrutural favorece especialmente a compreensão de impactos interprocedurais.*
 
 ### 1.2 O CIA como variável independente
 
@@ -328,7 +329,7 @@ Propriedades relevantes para o experimento:
 - **Atribuição à raiz:** cada impactado guarda `impactedBy`, o método alterado que originou o caminho. Com várias sementes, o chamador fica com a primeira que o alcançou.
 - **Limite global e ordem determinística:** os chamadores são consumidos na ordem de inserção do grafo, que segue a ordem alfabética dos arquivos. Ao atingir 10, o restante é descartado (com um aviso no log). O limite mantém o prompt de C2 enxuto.
 
-**Por que `depth = 1`:** o dataset foi construído para que a quebra apareça em um **chamador direto** (coluna *Método Impactado* do catálogo em [PROJECT_GUIDE.md §4](PROJECT_GUIDE.md#4-o-catálogo-completo-dos-20-pull-requests)). Aumentar a profundidade traria mais métodos, com risco de diluir o sinal e de estourar o limite de 10 antes do chamador relevante.
+**Por que `depth = 1`:** o experimento principal (`n = 50`, Defects4J) seleciona casos com ao menos um **chamador direto** fora do diff. Aumentar a profundidade traria métodos mais distantes na cadeia de chamadas, com risco de diluir o sinal no prompt e de estourar o limite de 10 antes dos chamadores mais relevantes.
 
 ### 4.8 Serialização para o LLM — `ImpactContextExtractor`
 
@@ -446,7 +447,7 @@ As limitações abaixo vêm diretamente do código. Para cada uma, indicamos o e
 | **Só `src/main/java`.** | `JavaProjectAnalyzer.isMainJava` | Testes não aparecem como chamadores. É intencional: o foco são os contratos de produção. |
 | **Código fora de métodos é ignorado** (inicializadores de campo, blocos `static`). | `CallGraphBuilder` só percorre `CallableDeclaration` | Chamadas feitas nesses pontos não geram arestas. |
 | **Grafo calculado sobre o HEAD.** | `JavaProjectAnalyzer` lê o disco | O grafo reflete a versão com a mudança. Como as mutações preservam assinaturas, os chamadores são os mesmos da base. |
-| **Reconstrução completa a cada caso.** | `ReviewService` | Todo o projeto (3.837 métodos no Joda-Time) é reparseado em cada caso. Aceitável para 20 casos, mas não para uso contínuo como o do CHID. |
+| **Reconstrução completa a cada caso.** | `ReviewService` | Todo o projeto é reparseado em cada caso (ex.: 3.837 métodos no Joda-Time). Aceitável para o experimento offline (`n = 50`), mas não para uso contínuo em larga escala como o do CHID. |
 | **Formato de `related_method`.** O *system prompt* pede `Class#method(parameterCount)`, enquanto o `stableId` atual usa tipos. | `ReviewPromptBuilder.SYSTEM_PROMPT` | Puramente cosmético para o juiz, que avalia o texto. Vale alinhar se `related_method` for usado em métricas automáticas. |
 
 > [!IMPORTANT]
@@ -456,12 +457,14 @@ As limitações abaixo vêm diretamente do código. Para cada uma, indicamos o e
 
 ## 8. Do código aos resultados
 
-As escolhas acima explicam o padrão de resultados em [PROJECT_GUIDE.md §7](PROJECT_GUIDE.md#7-resultados-empíricos-consolidados-do-benchmark-completo-20-casos):
+As escolhas acima ajudam a interpretar o padrão de resultados reportados pelo juiz no experimento principal com **50 defeitos reais do Defects4J** ([DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md) e [PROJECT_GUIDE.md §7.6](PROJECT_GUIDE.md#76-resultados-empíricos-da-fase-2--experimento-principal-com-defects4j-n--50)):
 
-- **Consciência interprocedural (métrica primária): 0,95 → 1,35 (+0,40; p = 0,028).** É a dimensão que depende diretamente do que o `ImpactContextExtractor` entrega: nome, relação e código do chamador. Com isso, o revisor C2 consegue citar o chamador específico (nota 2), em vez de um alerta genérico (nota 1).
-- **Detecção da falha e acionabilidade: sem diferença (efeito teto).** O CIA não muda o diff. Como as mutações são visíveis no próprio diff (ex.: `* 12` em vez de `* 24`), C1 e C2 detectam a falha local igualmente.
-- **Grounding: sem diferença.** Entregar o código real dos chamadores não aumentou as alucinações, o que sugere que o recorte por método e o limite de 10 mantêm o contexto relevante.
-- **Casos em que C1 vence (PR-02, PR-10).** Merecem uma auditoria de `impacted-methods.json` contra o oráculo (ver dica na Seção 6) para separar falhas de recuperação do CIA de variações do LLM.
+- **Consciência interprocedural (métrica primária): 0,60 → 1,58 (+0,98; Wilcoxon p < 0,001).** É a dimensão que depende diretamente do que o `ImpactContextExtractor` entrega: identificadores, relações `CALLS` e código-fonte dos chamadores diretos (`depth = 1`, até 10 métodos). Em casos como [`Time-23`](examples/Time/Time-23/CASE_STUDY.md), recuperar `forTimeZone(...)` permite que C2 relacione o defeito ao contexto de utilização (`7/10 → 10/10`).
+- **Detecção do defeito: praticamente inalterada (1,88 → 1,92; Δ = +0,04).** O CIA não altera o diff, e o revisor (`gpt-oss:120b`) já identifica a maioria das regressões locais apenas a partir do diff.
+- **Grounding / Não-alucinação: 1,76 → 1,92 (+0,16).** Entregar apenas o código real dos métodos chamadores (em vez de arquivos inteiros) manteve o contexto focado sem elevar alucinações reportadas.
+- **Cautela na leitura das notas:** C2 obteve maior nota total em **39 de 50 casos (78%)** (`7,96 → 9,30`, $\Delta = +1,34$). Contudo, o oráculo inclui os chamadores extraídos pelo próprio CIA (dependência parcial), o juiz não é cego à condição `C1/C2` e pode premiar explicações tecnicamente incorretas — como evidenciado na auditoria de [`Csv-3`](examples/Csv/Csv-3/CASE_STUDY.md). Os resultados devem, portanto, ser lidos junto às ameaças à validade em [PROJECT_GUIDE.md §8](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity).
+
+*(No estudo piloto anterior com 20 mutações sintéticas no Joda-Time, observou-se padrão qualitativamente semelhante na consciência interprocedural: `0,95 → 1,35`, $\Delta = +0,40$, `p = 0,028`, com efeito teto em detecção e acionabilidade.)*
 
 ---
 

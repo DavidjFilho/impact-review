@@ -12,16 +12,19 @@ Este documento consolida integralmente os resultados empíricos da **Fase 2** do
 - **Defects4J (revisão Git):** `8c16da8230843cdc918eaf4ddb449637f02b83c6`
 - **População analisada:** 86 bugs ativos (100% compatíveis com `src/main/java` nos projetos `Time`, `Csv`, `Gson`, `JacksonCore`)
 - **Critério de elegibilidade *a priori*:** `changed_methods >= 1` e `impacted_callers >= 1` → **52 elegíveis**
-- **Amostra final fixada:** **50 pares** (`seed = 42`, excluídos aleatoriamente `Csv-11` e `Time-8`)
+- **Amostra final fixada:** **50 pares** (`seed = 42`, excluídos aleatoriamente `Csv-11` e `Time-8`): `JacksonCore` (19), `Time` (14), `Csv` (10), `Gson` (7)
 - **Análise de Impacto (CIA):** profundidade `k = 1`, limite global de `10` chamadores, 100% das arestas relevantes `RESOLVED` (`0` heurísticas)
-- **Modelo Revisor (C1 e C2):** `gpt-oss:120b` (Ollama Cloud, `temperature = 0.1`)
-- **Modelo Juiz (LLM-as-a-Judge):** `gemini-3.1-pro-preview` (Google AI Studio, `temperature = 0.0`, `reasoning_effort = low`, avaliação estritamente *pointwise* ancorada nos oráculos objetivos do Defects4J, com regra anti-*name-dropping* e direção `fixed -> buggy` explícita)
+- **Modelo Revisor (C1 e C2):** `gpt-oss:120b` (Ollama Cloud, `temperature = 0.1`, mesmo diff e mesmo *system prompt*; **50 casos × 2 condições = 100 revisões**, **uma execução por caso e condição**)
+- **Modelo Juiz (LLM-as-a-Judge):** `gemini-3.1-pro-preview` (Google AI Studio, `temperature = 0.0`, `reasoning_effort = low`, avaliação individual/*pointwise* ancorada nos oráculos `Defects4J + estrutura CIA`, com regra anti-*name-dropping*, direção `fixed -> buggy` explícita e indicação da condição `C1/C2` no prompt — **juiz não cego e sem validação humana**, ver [Ameaças à Validade](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity))
 
 ---
 
 ## 2. Resultados Globais e Testes Pareados (n = 50)
 
-e Variância
+> [!IMPORTANT]
+> **Leitura geral (notas médias atribuídas pelo juiz, escala 0–2 por dimensão e 0–10 no total):** o ganho reportado concentra-se na **consciência interprocedural** (`0,60 → 1,58`, $\Delta = +0,98$), enquanto a **detecção do defeito** permanece praticamente inalterada (`1,88 → 1,92`, $\Delta = +0,04$). Como todas as notas provêm de um único juiz LLM não cego e sem validação humana — incluindo uma falha documentada em [`Csv-3`](#quando-o-juiz-falha-csv-3) — os valores devem ser interpretados como evidência automatizada condicionada à confiabilidade do juiz.
+
+### 2.1 Médias, Desvio Padrão e Variância
 
 | Métrica | Média C1 ± DP | Var C1 | Média C2 ± DP | Var C2 | Δ médio ± DP | C2>C1 / = / C1>C2 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -32,7 +35,7 @@ e Variância
 | **Grounding / Não-Alucinação** | 1.76 ± 0.48 | 0.227 | 1.92 ± 0.27 | 0.075 | +0.16 ± 0.47 | 8 / 41 / 1 |
 | **TOTAL (0-10)** | 7.96 ± 1.78 | 3.182 | 9.30 ± 1.52 | 2.296 | +1.34 ± 1.60 | 39 / 7 / 4 |
 
-## 2. Testes de Hipótese Pareados
+### 2.2 Testes de Hipótese Pareados
 
 H0: média (ou mediana) de Δ = C2 − C1 é zero. H1 bilateral; a coluna unilateral testa C2 > C1.
 
@@ -91,19 +94,22 @@ Todos os 4 projetos apontam na mesma direção positiva em favor de C2, com sign
 
 ---
 
-## 6. Análise Qualitativa de Casos Extremos (Maiores Ganhos e Vitórias de C1)
+## 6. Análise Qualitativa de Casos Extremos (Ganhos de C2, Falha do Juiz e Vitórias de C1)
 
-### Maiores ganhos de C2
-- **`Csv-3`** (`Csv`, `medium`, C1=0 → C2=10, Δ=+10):
-  - *C1:* O modelo não gerou nenhum comentário de code review para esta condição.
-  - *C2:* The reviewer accurately identified the defect, its interprocedural impact, provided a clear causal explanation, and offered a highly actionable and well-grounded fix.
-- **`Time-23`** (`Time`, `low`, C1=7 → C2=10, Δ=+3):
-  - *C1:* The reviewer successfully detected the defect regarding the incorrect time zone mappings (e.g., WET, MET) and provided a good causal explanation. However, the interprocedural impact was generic, the suggested fix contained some contradictions (suggesting the buggy mappings as one option), and there was a minor hallucination regarding the related method name.
-  - *C2:* The reviewer accurately detected the defect introduced by the incorrect time zone mappings, correctly identified the interprocedural impact on `forTimeZone`, provided a clear causal explanation, and offered actionable suggestions to fix the issue without any hallucinations.
+### Quando o juiz falha (`Csv-3`)
+- **`Csv-3`** (`Csv`, `medium`, C1=0 → C2=10, Δ=+10 — [ver estudo de caso](examples/Csv/Csv-3/CASE_STUDY.md)):
+  - **O que o diff mostra:** remove o condicional `if (isDelimiter(c) || ...)` **e** remove `return END_OF_STREAM;`, fazendo com que `Lexer#readEscape()` passe a retornar `c` diretamente (ou seja, `END_OF_STREAM` foi **removido**).
+  - **O que C1 fez:** não gerou nenhum comentário de code review (`0/10`).
+  - **O que C2 afirmou (interpretação invertida):** afirmou que `readEscape()` *"no longer returns escaped meta-characters ... and always returns END_OF_STREAM for any character after a backslash"* — invertendo exatamente o sentido do diff.
+  - **O que o juiz fez:** o `Gemini 3.1 Pro` atribuiu **`10/10`** para C2, premiando uma explicação tecnicamente incorreta. Este caso ilustra de forma concreta uma limitação crítica do uso de LLM-as-a-Judge sem validação humana.
+
+### Exemplos de ganhos reportados de C2
+- **`Time-23`** (`Time`, `low`, C1=7 → C2=10, Δ=+3 — [ver estudo de caso](examples/Time/Time-23/CASE_STUDY.md)):
+  - *Ganho reportado:* o CIA recupera o chamador `DateTimeZone#forTimeZone(...)`. Ambas as condições detectam o defeito nos mapeamentos de fuso horário (`WET`, `MET`, etc.), mas C1 descreve o impacto genericamente (com contradições na correção sugerida), enquanto C2 relaciona explicitamente a falha ao chamador `forTimeZone`.
 - **`Time-25`** (`Time`, `medium`, C1=7 → C2=10, Δ=+3):
   - *C1:* The reviewer correctly identified the defect and provided an actionable fix by suggesting the restoration of the removed code. However, it lacked awareness of the interprocedural impact and provided a somewhat superficial causal explanation regarding the DST overlap semantics.
   - *C2:* The reviewer accurately detected the defect, provided a rigorous causal explanation, correctly identified the interprocedural impact on specific callers, and offered an actionable and well-grounded suggestion to restore the removed logic.
-- **`Time-10`** (`Time`, `high`, C1=5 → C2=7, Δ=+2):
+- **`Time-10`** (`Time`, `high`, C1=5 → C2=7, Δ=+2 — [ver estudo de caso](examples/Time/Time-10/CASE_STUDY.md)):
   - *C1:* The reviewer correctly identified the problematic line and suggested the right fix (restoring START_1972). However, they failed to identify the true root cause (leap year handling for February 29th) and the interprocedural impact on callers like Days.daysBetween, instead guessing incorrect symptoms.
   - *C2:* The reviewer correctly identified the problematic change and provided an actionable fix to restore the correct behavior. It also correctly identified the interprocedural impact on callers like Days.daysBetween. However, the causal explanation missed the actual root cause (leap year handling for Feb 29) and instead hallucinated an issue with dates before 1970.
 
