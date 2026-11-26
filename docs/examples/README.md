@@ -1,6 +1,6 @@
 # ImpactReview — Exemplos Detalhados dos Casos do Experimento (12 Estudos de Caso)
 
-Esta pasta reúne **12 casos característicos** do experimento da Fase 2 (`n = 50`, Defects4J) — **3 de cada um dos 4 projetos** (`Csv`, `Gson`, `JacksonCore` e `Time`) — selecionados para ilustrar:
+Esta pasta reúne **12 casos característicos** do experimento (`n = 50`, Defects4J) — **3 de cada um dos 4 projetos** (`Csv`, `Gson`, `JacksonCore` e `Time`) — selecionados para ilustrar:
 - Ganhos reportados de C2 sobre C1 em diferentes estratos de densidade de chamadores (`low`, `medium`, `high`), como `Time-23` (`7 → 10`);
 - Casos de remoção pura, estruturas históricas (`JodaTime/`) e bugs sutis sem efeito teto (`Time-10`);
 - **Transparência científica e limites do juiz automatizado:** inclui 3 dos 4 casos em que C1 superou C2 (`Gson-4`, `JacksonCore-22`, `Time-5`) e um **caso emblemático de falha do LLM-as-a-Judge (`Csv-3`)**, em que C2 inverteu a semântica do diff e ainda recebeu `10/10`.

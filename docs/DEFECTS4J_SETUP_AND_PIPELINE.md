@@ -24,15 +24,13 @@ Este documento descreve o procedimento completo e reproduzível para configurar 
 
 ## 1. Por que Defects4J e qual escopo é coberto aqui
 
-Na fase inicial do ImpactReview, utilizou-se um conjunto de 20 patches sintéticos gerados por LLM sobre o Joda-Time. Essa estratégia apresentou limitações (falhas simples demais, frequentemente identificáveis apenas pelo diff, com efeito teto e oráculos artificiais).
-
-Para elevar o realismo do experimento, o dataset passou a ser fundamentado em **falhas reais catalogadas no Defects4J**:
+Para avaliar a revisão automatizada de código em cenários realistas, o experimento do **ImpactReview** utiliza **falhas reais catalogadas no Defects4J**:
 
 - **Repositório upstream:** `https://github.com/rjust/defects4j`
 - **Fork utilizado neste projeto:** `https://github.com/Brunonaive03/defects4j`
 - **Revisão Git de referência registrada:** `8c16da8230843cdc918eaf4ddb449637f02b83c6`
 
-O experimento principal cobre **4 projetos Java** (`JacksonCore`, `Time`, `Csv` e `Gson`), partindo de **86 bugs ativos** até a amostra oficial fixada de **50 defeitos reais elegíveis** (`JacksonCore`: 19, `Time`: 14, `Csv`: 10, `Gson`: 7; `seed = 42`), conforme detalhado na Seção 8. Os resultados das revisões (`gpt-oss:120b`) e da avaliação (`Gemini 3.1 Pro`) estão consolidados em [DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md).
+O experimento cobre **4 projetos Java** (`JacksonCore`, `Time`, `Csv` e `Gson`), partindo de **86 bugs ativos** até a amostra oficial fixada de **50 defeitos reais elegíveis** (`JacksonCore`: 19, `Time`: 14, `Csv`: 10, `Gson`: 7; `seed = 42`), conforme detalhado na Seção 8. Os resultados das revisões (`gpt-oss:120b`) e da avaliação (`Gemini 3.1 Pro`) estão consolidados em [DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md).
 
 ---
 
@@ -265,7 +263,7 @@ python3 scripts/build-defects4j-dataset.py --sample-size 50 --seed 42
 
 ### 8.3. Estratificação principal: Densidade de Chamadores (`caller_density`)
 
-Diferentemente do piloto sintético (que usava categorias artificiais específicas do Joda-Time, como `TIMEZONE_FALLBACK`), o dataset real de 50 casos adota como **estratificação principal** uma métrica estrutural **100% objetiva, independente de domínio e diretamente ligada à variável independente do experimento (o CIA)**: a **Densidade de Chamadores (*fan-in* estrutural recuperado em profundidade 1)**.
+O dataset de 50 casos adota como **estratificação principal** uma métrica estrutural **100% objetiva, independente de domínio e diretamente ligada à variável independente do experimento (o CIA)**: a **Densidade de Chamadores (*fan-in* estrutural recuperado em profundidade 1)**.
 
 | Estrato (`caller_density`) | Faixa de Chamadores | Casos (`n = 50`) | % | Distribuição (`Time` / `Csv` / `Gson` / `JacksonCore`) | Papel na análise experimental |
 |---|---|---:|---:|---|---|
@@ -308,4 +306,4 @@ python3 scripts/validate-defects4j.py \
 - **Sem contaminação experimental:** não modifique patches originais, não selecione casos com base no desempenho observado de C1 ou C2 e não ajuste `--depth` por caso individual.
 - **Transparência de falhas e limitações:** casos com `0` métodos mapeados (`Time-11`, `Csv-12`, `JacksonCore-13`) ou `0` chamadores permanecem registrados nos manifestos e documentados, nunca descartados silenciosamente.
 - **Dependência parcial dos oráculos atuais em relação ao CIA:** os oráculos gerados em `output/defects4j-experiment/oracles/` combinam evidências do Defects4J (`trigger_tests`, commit `fixed`, `report_url`) com `changed_method_ids` e `impacted_method_ids` extraídos pelo próprio CIA. Como trabalho futuro, recomenda-se construir **oráculos independentes do CIA** e validar os defeitos funcionalmente com a instalação completa do Defects4J em Java 11.
-- **Ameaças à validade:** a análise completa das ameaças à validade deste desenho experimental — incluindo juiz não cego e sem validação humana, oráculo parcialmente dependente do CIA, falha documentada do juiz em `Csv-3`, ausência de baseline com contexto alternativo, pull requests reconstruídos experimentalmente e execução única — está documentada na Seção 8 de [PROJECT_GUIDE.md](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity).
+- **Ameaças à validade:** a análise completa das ameaças à validade deste desenho experimental — incluindo juiz não cego e sem validação humana, oráculo parcialmente dependente do CIA, falha documentada do juiz em `Csv-3`, ausência de baseline com contexto alternativo, pull requests reconstruídos experimentalmente e execução única — está documentada na Seção 6 de [PROJECT_GUIDE.md](PROJECT_GUIDE.md#6-ameaças-à-validade-threats-to-validity).

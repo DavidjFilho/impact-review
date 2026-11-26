@@ -92,79 +92,35 @@ python3 scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/
 
 Os resultados consolidados (50 casos × 2 condições = 100 revisões, uma execução por caso e condição) estão documentados em [docs/DEFECTS4J_RESULTS.md](docs/DEFECTS4J_RESULTS.md), e o passo a passo completo de setup está em [docs/DEFECTS4J_SETUP_AND_PIPELINE.md](docs/DEFECTS4J_SETUP_AND_PIPELINE.md).
 
-### 4.2 Executar Revisões de Código — Estudo Piloto Sintético (Fase 1 / Legado)
+### 4.2 Avaliação Automatizada via LLM-as-a-Judge (Google Gemini 3.1 Pro)
 
-Os scripts [`scripts/run-review.ps1`](scripts/run-review.ps1) (Windows) e [`scripts/run-review.sh`](scripts/run-review.sh) (Linux/macOS) executam as revisões comparativas C1 vs C2 com o modelo revisor configurado (Ollama Qwen2.5-Coder por padrão):
-
-```powershell
-# Windows (PowerShell):
-powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01
-powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 # Todos os 20 casos
-```
+O script [`scripts/evaluate-reviews.py`](scripts/evaluate-reviews.py) (e seus wrappers `.sh`/`.ps1`) executa o julgamento individual (*pointwise*) contra o Oráculo (`oracle.json`), gerando a rubrica de 5 dimensões e relatórios consolidados:
 
 ```bash
-# Linux / macOS (Bash):
-./scripts/run-review.sh -i PR-01
-./scripts/run-review.sh # Todos os 20 casos
-```
+# Avalia um caso específico
+python3 scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/runs/run-1 --id Time-23
 
-Os resultados de cada caso são salvos em `output/benchmark/PR-XX/`:
-- `review-c1.json`: Comentários estruturados gerados na condição Diff-Only;
-- `review-c2.json`: Comentários estruturados gerados na condição Diff + CIA;
-- `report.md`: Relatório comparativo com estatísticas de execução, latência e consumo de tokens.
+# Avalia todos os 50 casos do experimento
+python3 scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/runs/run-1
 
-### 4.3 Avaliação Automatizada via LLM-as-a-Judge (Google Gemini 3.1 Pro)
-
-Os scripts [`scripts/evaluate-reviews.sh`](scripts/evaluate-reviews.sh) (Linux/macOS) e [`scripts/evaluate-reviews.ps1`](scripts/evaluate-reviews.ps1) (Windows) executam o julgamento factual estritamente individual (*pointwise*) contra o Oráculo (`oracle.json`), gerando a rubrica de 5 dimensões e relatórios consolidados:
-
-```bash
-# Linux / macOS (Bash):
-./scripts/evaluate-reviews.sh -i PR-01           # Avalia apenas o caso PR-01
-./scripts/evaluate-reviews.sh                   # Avalia todos os casos do benchmark
-./scripts/evaluate-reviews.sh --dry-run         # Simulação local sem chamar a API
-```
-
-```powershell
-# Windows (PowerShell):
-powershell -ExecutionPolicy Bypass -File scripts/evaluate-reviews.ps1 -Id PR-01
-powershell -ExecutionPolicy Bypass -File scripts/evaluate-reviews.ps1 # Todos os casos
-powershell -ExecutionPolicy Bypass -File scripts/evaluate-reviews.ps1 -DryRun
+# Simulação local sem chamar a API
+python3 scripts/evaluate-reviews.py --benchmark-dir output/defects4j-experiment/runs/run-1 --dry-run
 ```
 
 Artefatos de avaliação gerados:
-- `output/benchmark/PR-XX/judge-c1.json`: Notas e justificativas técnicas de C1 (Diff-Only);
-- `output/benchmark/PR-XX/judge-c2.json`: Notas e justificativas técnicas de C2 (Diff + CIA);
-- `output/benchmark/PR-XX/evaluation.md`: Quadro comparativo e análise do ganho líquido $\Delta(C2 - C1)$;
-- `output/benchmark/evaluation-summary.md`: Relatório consolidado com médias por dimensão e taxa de vitórias;
-- `output/benchmark/evaluation-summary.json` & `.csv`: Matrizes de dados para análise quantitativa em R/Pandas.
+- `judge-c1.json` e `judge-c2.json`: notas (0–2 por dimensão, 0–10 no total) e justificativas técnicas de cada condição;
+- `evaluation.md`: quadro comparativo por caso e diferença $\Delta(C2 - C1)$;
+- `evaluation-summary.md`, `.json` e `.csv`: relatório consolidado e matrizes de dados para análise estatística (`scripts/statistical-analysis.py`).
 
-### 4.4 Validar Integridade dos Patches e Oráculos (Piloto Sintético)
+### 4.3 Teste Estrutural sem Chamada a LLM (Dry-Run)
 
-Para verificar a existência dos arquivos, validar esquemas JSON e checar a aplicação dos patches com `git apply --check` no Joda-Time:
+Para validar a extração da AST, identificação dos métodos modificados e cálculo dos chamadores no Call Graph sem consumir tokens de API:
 
-```powershell
-# Windows:
-powershell -ExecutionPolicy Bypass -File scripts/validate-patches.ps1
-```
 ```bash
-# Linux / macOS:
-./scripts/validate-patches.sh
+python3 scripts/validate-defects4j.py --bug 10 --bug 24
 ```
 
-### 4.5 Teste Estrutural sem Chamada a LLM (Dry-Run)
-
-Para validar a extração do AST, identificação dos métodos modificados e cálculo dos chamadores no Call Graph sem consumir tokens de API:
-
-```powershell
-# Windows:
-powershell -ExecutionPolicy Bypass -File scripts/run-review.ps1 -Id PR-01 -DryRun
-```
-```bash
-# Linux / macOS:
-./scripts/run-review.sh -i PR-01 --dry-run
-```
-
-### 4.6 Demonstração em Repositório Didático (Demo Repo)
+### 4.4 Demonstração em Repositório Didático (Demo Repo)
 
 O projeto inclui um cenário didático de e-commerce (`samples/ecommerce-template`) para testes locais rápidos:
 
@@ -217,27 +173,21 @@ impact-review/
 │   └── test/resources/defects4j/     # Fixtures versionadas de patches de referência (DiffParserTest)
 ├── data/                             # Ignorado pelo Git
 │   ├── defects4j/                    # Clone do fork Defects4J (metadados, patches, trigger_tests)
-│   ├── defects4j-cases/              # Casos preparados (Time-1..Time-27 + manifest.json)
-│   ├── joda-time/                    # Clone base local do Joda-Time
-│   ├── patches/                      # [Fase 1 - Piloto] 20 Patches sintéticos (PR-01 a PR-20)
-│   └── oracles/                      # [Fase 1 - Piloto] 20 Oráculos sintéticos em JSON
+│   ├── defects4j-cases/              # Casos preparados dos projetos Defects4J + manifest.json
+│   └── joda-time/                    # Clone base local do Joda-Time (acelerador opcional)
 ├── scripts/
 │   ├── prepare-defects4j.py          # Preparação automatizada de casos Defects4J (fixed -> buggy)
 │   ├── validate-defects4j.py         # Validação estrutural (dry-run) e manifesto consolidado
 │   ├── build-defects4j-dataset.py    # Fixação da amostra (n=50, seed=42), estratos e oráculos
 │   ├── run-defects4j-review.py       # Executor de revisões C1 vs C2 sobre o dataset Defects4J (n=50)
-│   ├── run-review.ps1 / .sh          # Executor de revisões (Fase 1 - Piloto sintético)
 │   ├── evaluate-reviews.py           # Motor LLM-as-a-Judge (Pointwise com Gemini 3.1 Pro)
 │   ├── evaluate-reviews.ps1 / .sh    # Wrappers de execução da avaliação
 │   ├── statistical-analysis.py       # Testes pareados (t, Wilcoxon, IC 95%, d_z)
 │   ├── human-agreement.py            # Protocolo de concordância humana (trabalho futuro)
-│   ├── validate-patches.ps1 / .sh    # Validador do piloto sintético
-│   ├── generate-patches.ps1 / .sh    # Gerador do piloto sintético (descontinuado na Fase 2)
 │   └── create-demo-repo.ps1 / .sh    # Utilitário para criação do repositório demo
 ├── output/                           # Ignorado pelo Git
 │   ├── defects4j/                    # Dry-runs, manifest.json e summary.md dos casos Defects4J
-│   ├── defects4j-experiment/         # Amostra oficial (n=50), oráculos e execuções C1/C2
-│   └── benchmark/                    # [Fase 1 - Piloto] Saídas e relatórios de PR-01 a PR-20
+│   └── defects4j-experiment/         # Amostra oficial (n=50), oráculos e execuções C1/C2
 └── docs/
     ├── PROJECT_GUIDE.md              # Metodologia, protocolo avaliacional e ameaças à validade
     ├── DEFECTS4J_RESULTS.md          # Resultados detalhados do experimento Defects4J (n=50)

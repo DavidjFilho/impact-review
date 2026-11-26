@@ -174,7 +174,7 @@ flowchart TD
 **Por que importa para o experimento:** esse mesmo texto (`JavaDiff.patch`) é usado em C1 e em C2. O CIA só **acrescenta** informação; nunca altera o diff.
 
 > [!NOTE]
-> No benchmark, [`scripts/run-review.sh`](../scripts/run-review.sh) aplica o patch sintético sobre o Joda-Time, cria um commit `HEAD: Mutation for PR-XX` e passa os hashes como `--base`/`--head`. Assim, cada PR sintético vira um intervalo Git real.
+> No experimento com Defects4J, [`scripts/prepare-defects4j.py`](../scripts/prepare-defects4j.py) faz checkout da revisão `fixed` (`HEAD~1`) e aplica o patch oficial para gerar o commit `buggy` (`HEAD`), passando ambos ao ImpactReview como `--base HEAD~1 --head HEAD`. Assim, cada defeito vira um intervalo Git real.
 
 ### 4.2 Linhas alteradas — `DiffParser`
 
@@ -186,7 +186,7 @@ Transforma o diff em uma lista de `ChangedLine(filePath, startLine, endLine, kin
 - **Remoções puras (`-` sem `+` correspondente)**: não existem no HEAD, então viram uma **lacuna** `DELETION` entre a linha anterior e a seguinte (`[newLine-1, newLine]`). Isso indica *"algo foi removido aqui"*.
 - Ignora arquivos removidos (`+++ /dev/null`), arquivos não Java e linhas de metadados (`index`, `rename`, `similarity`...).
 
-Esse tratamento de remoções foi introduzido no commit `f58188c` (*fix(diff): mapear remoções puras em diffs para métodos modificados*). Antes, um PR que só **apagava** linhas (ex.: remover um `if (x == null) return ...;`, típico de `NULLABILITY_CONTRACT`) não gerava nenhum método alterado e, portanto, nenhum contexto para C2.
+Esse tratamento de remoções foi introduzido no commit `f58188c` (*fix(diff): mapear remoções puras em diffs para métodos modificados*). Antes, um patch que só **apagava** linhas (ex.: remover uma guarda `if (...)` ou um `return` de fallback, comum nos patches do Defects4J) não gerava nenhum método alterado e, portanto, nenhum contexto para C2.
 
 > [!IMPORTANT]
 > Essa correção melhorou o mapeamento por linhas, mas **não** transforma o ImpactReview em um comparador de ASTs como o ChangeDistiller do CHID. A remoção de um método inteiro continua invisível (ver Seção 7).
@@ -210,7 +210,7 @@ O `MethodIndex` tem duas visões:
 No Joda-Time isso resulta em **3.837 métodos** indexados e **7.168 arestas** de chamada.
 
 > [!NOTE]
-> O `JavaProjectAnalyzer` lê os arquivos **do disco** (a *working tree*), enquanto o `ChangedMethodDetector` lê a versão do commit `head` via JGit. Por isso o `ReviewService` avisa quando a *working tree* não está limpa: o grafo pressupõe que o disco corresponde ao HEAD. O script de benchmark garante isso ao fazer *checkout* do commit da mutação.
+> O `JavaProjectAnalyzer` lê os arquivos **do disco** (a *working tree*), enquanto o `ChangedMethodDetector` lê a versão do commit `head` via JGit. Por isso o `ReviewService` avisa quando a *working tree* não está limpa: o grafo pressupõe que o disco corresponde ao HEAD. O pipeline de preparação garante isso ao manter cada caso limpo no commit `HEAD`.
 
 ### 4.4 Identidade de métodos — `MethodId` e `MethodIdentifiers`
 
@@ -237,10 +237,7 @@ Regras de canonicalização para os dois lados gerarem o mesmo texto:
 - classes internas usam `.` em vez de `$`;
 - métodos de classes anônimas recebem o nome `Anonymous<N>` no tipo envolvente, e corpos de constantes de enum recebem o nome da constante, para não colidirem com métodos da classe externa.
 
-**Por que importa:** antes do commit `a313c89` (*fix(cia): distinguir sobrecargas Java por tipos canônicos de parâmetros*), o id usava só a **aridade** (`#standardPeriodIn(2)`). Sobrecargas com o mesmo número de parâmetros (ex.: `getInstance(DateTimeZone)` × `getInstance(Chronology)`) colapsavam em um só nó e o CIA podia entregar a C2 chamadores de **outra** sobrecarga. Isso é ruído no tratamento experimental.
-
-> [!WARNING]
-> Os artefatos do benchmark atual em `output/benchmark/PR-XX/` foram gerados **antes** dessa correção e mostram ids no formato antigo (`...#standardPeriodIn(2)`). Uma nova execução gera ids com tipos (`...#standardPeriodIn(org.joda.time.ReadablePeriod,long)`). Ao comparar execuções, considere essa diferença.
+**Por que importa:** antes do commit `a313c89` (*fix(cia): distinguir sobrecargas Java por tipos canônicos de parâmetros*), o id usava só a **aridade** (`#getInstance(1)`). Sobrecargas com o mesmo número de parâmetros (ex.: `getInstance(DateTimeZone)` × `getInstance(Chronology)`) colapsavam em um só nó e o CIA podia entregar a C2 chamadores de **outra** sobrecarga. Isso introduziria ruído no tratamento experimental.
 
 ### 4.5 Métodos alterados — `ChangedMethodDetector`
 
@@ -255,7 +252,7 @@ Para cada `ChangedLine`:
 3. Se houver declarações aninhadas (ex.: método de classe anônima dentro de outro método), mantém **só a mais interna**.
 4. Deduplica por `MethodId` e devolve `ChangedMethod` (id, arquivo, linhas, assinatura, fonte).
 
-Linhas que não caem em nenhum método (imports, campos, Javadoc de classe) geram um aviso e são ignoradas. Para o dataset, isso não é problema: cada caso altera **exatamente um método**.
+Linhas que não caem em nenhum método (imports, campos, Javadoc de classe) geram um aviso e são ignoradas. No funil de elegibilidade do Defects4J, casos sem nenhum método mapeado (`changed = 0`) são registrados no manifesto e excluídos da amostra experimental.
 
 Esses métodos são as **sementes** da propagação.
 
@@ -296,7 +293,7 @@ Pontos de projeto:
 
 - **Preferência por precisão:** quando há ambiguidade, o builder **não cria aresta**. Uma aresta falsa colocaria no prompt de C2 um chamador que não tem relação com a mudança.
 - **Chamadas resolvidas para fora do projeto** (ex.: `String.equals`) nunca recebem *fallback* heurístico. Isso evita ligar uma chamada ao JDK a um método do projeto com o mesmo nome.
-- **`ResolutionKind`** registra a origem de cada aresta (`RESOLVED` ou `HEURISTIC`) em `call-graph.json`, o que permite auditar quanto do grafo depende de heurística. No PR-01 do benchmark, 15 das 7.168 arestas são heurísticas.
+- **`ResolutionKind`** registra a origem de cada aresta (`RESOLVED` ou `HEURISTIC`) em `call-graph.json`, o que permite auditar quanto do grafo depende de heurística. Nos 50 casos do experimento Defects4J, 100% das arestas relevantes aos métodos alterados foram `RESOLVED` (`0` heurísticas).
 
 ### 4.7 Propagação do impacto — `ImpactAnalyzer`
 
@@ -343,42 +340,48 @@ Esta etapa não existe no CHID: é o que transforma a CIA em **contexto consumí
 - **Depth**: distância até o método alterado;
 - **Source**: código-fonte **só do método chamador** (com Javadoc), não do arquivo inteiro.
 
-Exemplo real (PR-01, artefato `impact-context.txt`, formato de id anterior ao commit `a313c89`):
+Exemplo real ([`Time-23`](examples/Time/Time-23/impact-context.txt), artefato `impact-context.txt`):
 
 ```text
 STRUCTURAL IMPACT CONTEXT
 
 Changed method:
-org.joda.time.base.BaseSingleFieldPeriod#standardPeriodIn(2)
+org.joda.time.DateTimeZone#getConvertedId(java.lang.String)
 
 Impacted caller outside the diff:
 
 File:
-src/main/java/org/joda/time/Hours.java
+JodaTime/src/main/java/org/joda/time/DateTimeZone.java
 
 Method:
-org.joda.time.Hours#standardHoursIn(1)
+org.joda.time.DateTimeZone#forTimeZone(java.util.TimeZone)
 
 Relationship:
-Hours.standardHoursIn()
+DateTimeZone.forTimeZone()
 CALLS
-BaseSingleFieldPeriod.standardPeriodIn()
+DateTimeZone.getConvertedId()
 
 Depth:
 1
 
 Source:
-/** ... Javadoc com o contrato: "One day consists of 24 hours" ... */
-public static Hours standardHoursIn(ReadablePeriod period) {
-    int amount = BaseSingleFieldPeriod.standardPeriodIn(period, DateTimeConstants.MILLIS_PER_HOUR);
-    return Hours.hours(amount);
+/**
+ * Gets a time zone instance for a JDK TimeZone.
+ * ...
+ */
+public static DateTimeZone forTimeZone(TimeZone zone) {
+    if (zone == null) {
+        return getDefault();
+    }
+    final String id = zone.getID();
+    ...
 }
 ```
 
 Duas escolhas de projeto se destacam:
 
-- **Incluir o código e o Javadoc do chamador**, não só o nome. O Javadoc costuma declarar o contrato que a mutação quebra (unidades, tratamento de `null`, inclusividade). Sem ele, o LLM saberia **quem** chama, mas não **o que** o chamador espera.
-- **Recortar só o método**, para manter o prompt pequeno. No benchmark, o prompt de C2 tem cerca de 2.615 tokens, contra cerca de 799 em C1.
+- **Incluir o código e o Javadoc do chamador**, não só o nome. O Javadoc e o corpo do chamador explicitam o contrato esperado (unidades, tratamento de `null`, fusos, limites). Sem eles, o LLM saberia **quem** chama, mas não **o que** o chamador espera.
+- **Recortar só o método**, para manter o prompt de C2 enxuto e focado, evitando enviar arquivos inteiros.
 
 Quando nenhum método é mapeado, ou não há chamadores, o bloco ainda aparece com uma frase explícita (*"No changed methods were mapped..."* / *"No impacted callers outside the diff..."*). Assim, C2 tem sempre o mesmo formato.
 
@@ -408,7 +411,7 @@ O *system prompt* foi escrito para que C2 **aproveite** o contexto sem favorecer
 
 > *"When structural impact context is provided, read each supplied caller and decide whether it still behaves correctly with the new behavior of the changed method. Name the caller in `related_method` when it is affected."*
 
-O passo 2 (*"a value can keep a compatible type while changing its scale, unit, range, sign or nullability"*) corresponde às cinco categorias de mutação do dataset e também vale para C1.
+O passo 2 (*"a value can keep a compatible type while changing its scale, unit, range, sign or nullability"*) orienta a detecção de quebras sutis de contrato semântico e vale igualmente para C1 e C2.
 
 O teste [ExperimentalIsolationTest.java](../src/test/java/br/edu/impactreview/service/ExperimentalIsolationTest.java) verifica essas garantias: o chamador (`CheckoutService.calculateOrderTotal`) aparece em `prompt-c2.txt` e **não** aparece em `prompt-c1.txt` nem em `diff.patch`.
 
@@ -416,7 +419,7 @@ O teste [ExperimentalIsolationTest.java](../src/test/java/br/edu/impactreview/se
 
 ## 6. Artefatos gerados
 
-Gravados por [ArtifactWriter.java](../src/main/java/br/edu/impactreview/output/ArtifactWriter.java) no diretório `--output` (no benchmark, `output/benchmark/PR-XX/`):
+Gravados por [ArtifactWriter.java](../src/main/java/br/edu/impactreview/output/ArtifactWriter.java) no diretório `--output` (no experimento, `output/defects4j-experiment/runs/run-1/<case_id>/`):
 
 | Arquivo | Conteúdo | Uso |
 | :--- | :--- | :--- |
@@ -446,7 +449,7 @@ As limitações abaixo vêm diretamente do código. Para cada uma, indicamos o e
 | **Limite fixo de 10 chamadores**, sem priorização. | `ImpactAnalyzer.DEFAULT_LIMIT` | Em métodos muito chamados, o chamador do oráculo pode ficar de fora por ordem alfabética de arquivo. |
 | **Só `src/main/java`.** | `JavaProjectAnalyzer.isMainJava` | Testes não aparecem como chamadores. É intencional: o foco são os contratos de produção. |
 | **Código fora de métodos é ignorado** (inicializadores de campo, blocos `static`). | `CallGraphBuilder` só percorre `CallableDeclaration` | Chamadas feitas nesses pontos não geram arestas. |
-| **Grafo calculado sobre o HEAD.** | `JavaProjectAnalyzer` lê o disco | O grafo reflete a versão com a mudança. Como as mutações preservam assinaturas, os chamadores são os mesmos da base. |
+| **Grafo calculado sobre o HEAD.** | `JavaProjectAnalyzer` lê o disco | O grafo reflete a versão com a mudança (`buggy`). Alterações que preservam assinaturas mantêm os mesmos chamadores da base. |
 | **Reconstrução completa a cada caso.** | `ReviewService` | Todo o projeto é reparseado em cada caso (ex.: 3.837 métodos no Joda-Time). Aceitável para o experimento offline (`n = 50`), mas não para uso contínuo em larga escala como o do CHID. |
 | **Formato de `related_method`.** O *system prompt* pede `Class#method(parameterCount)`, enquanto o `stableId` atual usa tipos. | `ReviewPromptBuilder.SYSTEM_PROMPT` | Puramente cosmético para o juiz, que avalia o texto. Vale alinhar se `related_method` for usado em métricas automáticas. |
 
@@ -457,14 +460,12 @@ As limitações abaixo vêm diretamente do código. Para cada uma, indicamos o e
 
 ## 8. Do código aos resultados
 
-As escolhas acima ajudam a interpretar o padrão de resultados reportados pelo juiz no experimento principal com **50 defeitos reais do Defects4J** ([DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md) e [PROJECT_GUIDE.md §7.6](PROJECT_GUIDE.md#76-resultados-empíricos-da-fase-2--experimento-principal-com-defects4j-n--50)):
+As escolhas acima ajudam a interpretar o padrão de resultados reportados pelo juiz no experimento com **50 defeitos reais do Defects4J** ([DEFECTS4J_RESULTS.md](DEFECTS4J_RESULTS.md) e [PROJECT_GUIDE.md §5](PROJECT_GUIDE.md#5-resultados-empíricos-do-experimento-defects4j-n--50)):
 
 - **Consciência interprocedural (métrica primária): 0,60 → 1,58 (+0,98; Wilcoxon p < 0,001).** É a dimensão que depende diretamente do que o `ImpactContextExtractor` entrega: identificadores, relações `CALLS` e código-fonte dos chamadores diretos (`depth = 1`, até 10 métodos). Em casos como [`Time-23`](examples/Time/Time-23/CASE_STUDY.md), recuperar `forTimeZone(...)` permite que C2 relacione o defeito ao contexto de utilização (`7/10 → 10/10`).
 - **Detecção do defeito: praticamente inalterada (1,88 → 1,92; Δ = +0,04).** O CIA não altera o diff, e o revisor (`gpt-oss:120b`) já identifica a maioria das regressões locais apenas a partir do diff.
 - **Grounding / Não-alucinação: 1,76 → 1,92 (+0,16).** Entregar apenas o código real dos métodos chamadores (em vez de arquivos inteiros) manteve o contexto focado sem elevar alucinações reportadas.
-- **Cautela na leitura das notas:** C2 obteve maior nota total em **39 de 50 casos (78%)** (`7,96 → 9,30`, $\Delta = +1,34$). Contudo, o oráculo inclui os chamadores extraídos pelo próprio CIA (dependência parcial), o juiz não é cego à condição `C1/C2` e pode premiar explicações tecnicamente incorretas — como evidenciado na auditoria de [`Csv-3`](examples/Csv/Csv-3/CASE_STUDY.md). Os resultados devem, portanto, ser lidos junto às ameaças à validade em [PROJECT_GUIDE.md §8](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity).
-
-*(No estudo piloto anterior com 20 mutações sintéticas no Joda-Time, observou-se padrão qualitativamente semelhante na consciência interprocedural: `0,95 → 1,35`, $\Delta = +0,40$, `p = 0,028`, com efeito teto em detecção e acionabilidade.)*
+- **Cautela na leitura das notas:** C2 obteve maior nota total em **39 de 50 casos (78%)** (`7,96 → 9,30`, $\Delta = +1,34$). Contudo, o oráculo inclui os chamadores extraídos pelo próprio CIA (dependência parcial), o juiz não é cego à condição `C1/C2` e pode premiar explicações tecnicamente incorretas — como evidenciado na auditoria de [`Csv-3`](examples/Csv/Csv-3/CASE_STUDY.md). Os resultados devem, portanto, ser lidos junto às ameaças à validade em [PROJECT_GUIDE.md §6](PROJECT_GUIDE.md#6-ameaças-à-validade-threats-to-validity).
 
 ---
 
@@ -482,7 +483,7 @@ As escolhas acima ajudam a interpretar o padrão de resultados reportados pelo j
 
 ```bash
 mvn test                                       # testes unitários e de isolamento
-./scripts/run-review.sh -i PR-01 --dry-run     # CIA completo em um caso, sem chamar o LLM
+./scripts/validate-defects4j.py --bug 10       # ou: python3 scripts/validate-defects4j.py --bug 10 (CIA sem LLM)
 ```
 
 ---

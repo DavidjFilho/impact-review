@@ -1,6 +1,6 @@
-# ImpactReview: Resultados Detalhados do Experimento Defects4J (Fase 2, n = 50)
+# ImpactReview: Resultados Detalhados do Experimento Defects4J (n = 50)
 
-Este documento consolida integralmente os resultados empíricos da **Fase 2** do projeto ImpactReview sobre **50 defeitos reais** do benchmark **Defects4J** (`Time`, `Csv`, `Gson` e `JacksonCore`), comparando a condição **C1 (Diff-Only)** com a condição **C2 (Diff + CIA)**.
+Este documento consolida integralmente os resultados empíricos do projeto **ImpactReview** sobre **50 defeitos reais** do benchmark **Defects4J** (`JacksonCore`, `Time`, `Csv` e `Gson`), comparando a condição **C1 (Diff-Only)** com a condição **C2 (Diff + CIA)**.
 
 > [!NOTE]
 > Para o protocolo metodológico, fundamentação na literatura e **Ameaças à Validade** (incluindo a ausência de validação humana prévia do juiz LLM), consulte [PROJECT_GUIDE.md](PROJECT_GUIDE.md). Para o setup e funil de preparação, consulte [DEFECTS4J_SETUP_AND_PIPELINE.md](DEFECTS4J_SETUP_AND_PIPELINE.md). Para 12 estudos de caso completos com diffs, análise estática, prompts e julgamentos, consulte [examples/README.md](examples/README.md).
@@ -15,7 +15,7 @@ Este documento consolida integralmente os resultados empíricos da **Fase 2** do
 - **Amostra final fixada:** **50 pares** (`seed = 42`, excluídos aleatoriamente `Csv-11` e `Time-8`): `JacksonCore` (19), `Time` (14), `Csv` (10), `Gson` (7)
 - **Análise de Impacto (CIA):** profundidade `k = 1`, limite global de `10` chamadores, 100% das arestas relevantes `RESOLVED` (`0` heurísticas)
 - **Modelo Revisor (C1 e C2):** `gpt-oss:120b` (Ollama Cloud, `temperature = 0.1`, mesmo diff e mesmo *system prompt*; **50 casos × 2 condições = 100 revisões**, **uma execução por caso e condição**)
-- **Modelo Juiz (LLM-as-a-Judge):** `gemini-3.1-pro-preview` (Google AI Studio, `temperature = 0.0`, `reasoning_effort = low`, avaliação individual/*pointwise* ancorada nos oráculos `Defects4J + estrutura CIA`, com regra anti-*name-dropping*, direção `fixed -> buggy` explícita e indicação da condição `C1/C2` no prompt — **juiz não cego e sem validação humana**, ver [Ameaças à Validade](PROJECT_GUIDE.md#8-ameaças-à-validade-threats-to-validity))
+- **Modelo Juiz (LLM-as-a-Judge):** `gemini-3.1-pro-preview` (Google AI Studio, `temperature = 0.0`, `reasoning_effort = low`, avaliação individual/*pointwise* ancorada nos oráculos `Defects4J + estrutura CIA`, com regra anti-*name-dropping*, direção `fixed -> buggy` explícita e indicação da condição `C1/C2` no prompt — **juiz não cego e sem validação humana**, ver [Ameaças à Validade](PROJECT_GUIDE.md#6-ameaças-à-validade-threats-to-validity))
 
 ---
 
